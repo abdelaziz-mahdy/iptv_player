@@ -175,6 +175,54 @@ void main() {
     expect(provider.maxOpenAtRequest, 1);
   });
 
+  Future<void> waitFor(bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
+  // A closed player whose reader keeps the request open but stops reading.
+  Future<(HttpClient, StreamSubscription<List<int>>)> stalledReader(
+    String local,
+  ) async {
+    final client = HttpClient();
+    final resp = await (await client.getUrl(Uri.parse(local))).close();
+    final sub = resp.listen((_) {})..pause();
+    await waitFor(() => proxy.openUpstreams == 1);
+    return (client, sub);
+  }
+
+  test('a new stream closes the relay of the one before', () async {
+    await setUpProvider();
+    final old = await proxy.wrap(provider.url);
+    final (client, sub) = await stalledReader(old);
+    expect(proxy.openUpstreams, 1);
+
+    final next = await proxy.wrap(provider.url);
+    expect(proxy.openUpstreams, 0);
+    final (staleResp, _) = await _get(old);
+    expect(staleResp.statusCode, 404);
+
+    final (_, body) = await _get(next, range: 'bytes=1000000-');
+    expect(body, provider.data.sublist(1000000));
+    expect(provider.maxOpenAtRequest, 1);
+    await sub.cancel();
+    client.close(force: true);
+  });
+
+  test('release closes the provider connection of an idle reader', () async {
+    await setUpProvider();
+    final local = await proxy.wrap(provider.url);
+    final (client, sub) = await stalledReader(local);
+
+    await proxy.release(local);
+    expect(proxy.openUpstreams, 0);
+    final (resp, _) = await _get(local);
+    expect(resp.statusCode, 404);
+    await sub.cancel();
+    client.close(force: true);
+  });
+
   test('a provider without ranges is passed through as is', () async {
     await setUpProvider(ranges: false, size: 256 << 10);
     final (resp, body) = await _get(await proxy.wrap(provider.url));

@@ -72,6 +72,12 @@ the previous one. It always asks upstream for `bytes=N-`, because the
 provider omits `Accept-Ranges`. Real run: 424 MB in 2 min against 78 MB
 direct.
 
+Only the newest `wrap()` URL is served: `wrap()` drops every earlier token
+(404) and aborts its relays, and the cubit calls `releaseUrl` on close and on
+background. A closed player's MDK reader kept its request open, so old relays
+pulled from the provider for minutes and kicked the new one off a one-stream
+account (TV logs 2026-12-06: three relays, `(error)` reconnects ping-ponging).
+
 ## PlayerCubit (`cubit/player_cubit.dart`)
 
 Manages playback state, controls visibility, and VOD progress persistence.
@@ -113,7 +119,7 @@ Watched rule: at ≥ 95% (`kWatchedFraction`, `WatchProgressX.isWatched`) an ite
 `continueWatching` filters it out; the row is kept for episode indicators.
 
 **Stream badge logic (`computeStreamBadge`):**
-Priority: bitrate (Mbps/Kbps) > resolution string > null (badge hidden).
+Priority: bitrate, shown in bytes (MB/s or KB/s, 1024-based) > resolution string > null (badge hidden).
 
 ---
 

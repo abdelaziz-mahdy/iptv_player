@@ -46,8 +46,6 @@ class VodProxy {
   /// Waits between failed reconnect attempts.
   final List<Duration> retryDelays;
 
-  static const _maxTargets = 32;
-
   Future<HttpServer>? _server;
   final _targets = <String, String>{};
   final _active = <String, _Relay>{};
@@ -62,25 +60,47 @@ class VodProxy {
   int _reconnects = 0;
 
   /// A local URL that plays [url] through the relay.
+  ///
+  /// Only one video plays at a time, so every earlier URL stops working and
+  /// its relay closes: a closed player's reader kept a relay pulling from the
+  /// provider for minutes, fighting the new one for a one-stream account
+  /// (TV, 2026-12-06).
   Future<String> wrap(String url) async {
     final server = await (_server ??= _bind());
     final id = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    _targets[id] = url;
-    while (_targets.length > _maxTargets) {
-      _targets.remove(_targets.keys.first);
-    }
+    _targets
+      ..clear()
+      ..[id] = url;
+    await _abortAll();
     return 'http://127.0.0.1:${server.port}/v/$id';
+  }
+
+  /// Stops serving [localUrl], a URL from [wrap], and closes its provider
+  /// connection.
+  Future<void> release(String localUrl) async {
+    final segments = Uri.tryParse(localUrl)?.pathSegments ?? const [];
+    if (segments.isEmpty) return;
+    final id = segments.last;
+    _targets.remove(id);
+    await _active.remove(id)?.abort();
+  }
+
+  Future<void> _abortAll() async {
+    final relays = _active.values.toList();
+    _active.clear();
+    for (final relay in relays) {
+      await relay.abort();
+    }
   }
 
   Future<void> close() async {
     final server = _server;
     _server = null;
-    for (final relay in _active.values.toList()) {
-      await relay.abort();
-    }
+    _targets.clear();
+    await _abortAll();
     if (server != null) await (await server).close(force: true);
   }
 

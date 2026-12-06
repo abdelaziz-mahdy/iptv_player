@@ -534,33 +534,33 @@ void main() {
     // ── computeStreamBadge pure-function unit tests ──────────────────────────
 
     group('computeStreamBadge()', () {
-      test('≥ 1 Mbps → "X.X Mbps" with one decimal', () {
+      test('≥ 1 MB/s → "X.X MB/s" with one decimal', () {
         expect(
           PlayerCubit.computeStreamBadge(
-            bitRate: 4200000,
+            bitRate: 20 * 1024 * 1024,
             resolutionBadge: null,
           ),
-          '4.2 Mbps',
+          '2.5 MB/s',
         );
       });
 
-      test('exactly 1 000 000 bps → "1.0 Mbps"', () {
+      test('exactly 1 MB/s → "1.0 MB/s"', () {
         expect(
           PlayerCubit.computeStreamBadge(
-            bitRate: 1000000,
+            bitRate: 8 * 1024 * 1024,
             resolutionBadge: null,
           ),
-          '1.0 Mbps',
+          '1.0 MB/s',
         );
       });
 
-      test('< 1 Mbps → "X Kbps"', () {
+      test('< 1 MB/s → "X KB/s"', () {
         expect(
           PlayerCubit.computeStreamBadge(
-            bitRate: 850000,
+            bitRate: 1400000,
             resolutionBadge: null,
           ),
-          '850 Kbps',
+          '171 KB/s',
         );
       });
 
@@ -595,11 +595,11 @@ void main() {
     // ── Integration: streamBadge in cubit state ───────────────────────────────
 
     test(
-      'start() → streamBadge reflects 4.2 Mbps from fake controller',
+      'start() → streamBadge reflects the fake controller bitrate in bytes',
       () async {
         controller.currentBitRate = 4200000;
         await cubit.start();
-        expect(cubit.state.streamBadge, '4.2 Mbps');
+        expect(cubit.state.streamBadge, '513 KB/s');
       },
     );
 
@@ -613,20 +613,20 @@ void main() {
     test(
       'pollBitrateBadgeForTesting() shows the average of recent samples',
       () async {
-        // Start with 2 Mbps
+        // Start with 2 Mb/s
         controller.currentBitRate = 2000000;
         await cubit.start();
-        expect(cubit.state.streamBadge, '2.0 Mbps');
+        expect(cubit.state.streamBadge, '244 KB/s');
 
         // Simulate a timer tick with a different bitrate
         controller.currentBitRate = 500000;
         cubit.pollBitrateBadgeForTesting();
-        expect(cubit.state.streamBadge, '500 Kbps');
+        expect(cubit.state.streamBadge, '61 KB/s');
 
         // Another tick: the badge averages the samples, (0.5 + 1.5) / 2.
         controller.currentBitRate = 1500000;
         cubit.pollBitrateBadgeForTesting();
-        expect(cubit.state.streamBadge, '1.0 Mbps');
+        expect(cubit.state.streamBadge, '122 KB/s');
 
         // bitRate drops to 0 → fallback to resolution (null in fake)
         controller.currentBitRate = 0;
@@ -638,7 +638,7 @@ void main() {
     test('pollBitrateBadgeForTesting() is a no-op after close()', () async {
       controller.currentBitRate = 1000000;
       await cubit.start();
-      expect(cubit.state.streamBadge, '1.0 Mbps');
+      expect(cubit.state.streamBadge, '122 KB/s');
 
       // Close the cubit
       await cubit.close();
@@ -860,8 +860,9 @@ void main() {
   group('stream relay', () {
     Future<String?> openedUrl(
       MediaKind kind,
-      Future<String> Function(String) wrap,
-    ) async {
+      Future<String> Function(String) wrap, {
+      List<String>? released,
+    }) async {
       final controller = FakePlayerController();
       final cubit = PlayerCubit(
         controller,
@@ -872,6 +873,7 @@ void main() {
         kind: kind,
         playlistId: 'p1',
         wrapUrl: wrap,
+        releaseUrl: (u) async => released?.add(u),
       );
       await cubit.start();
       await cubit.close();
@@ -886,6 +888,12 @@ void main() {
         await openedUrl(MediaKind.episode, relay),
         'http://127.0.0.1:1/v/a',
       );
+    });
+
+    test('closing the player releases its relay', () async {
+      final released = <String>[];
+      await openedUrl(MediaKind.episode, relay, released: released);
+      expect(released, ['http://127.0.0.1:1/v/a']);
     });
 
     test('live channels play the provider URL', () async {

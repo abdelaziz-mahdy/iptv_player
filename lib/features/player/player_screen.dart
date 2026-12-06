@@ -162,10 +162,14 @@ class PlayerScreen extends StatefulWidget {
     this.onPlayPrevious,
     this.onPlayNext,
     this.wrapUrl,
+    this.releaseUrl,
   });
 
   /// See [PlayerCubit.wrapUrl].
   final Future<String> Function(String url)? wrapUrl;
+
+  /// See [PlayerCubit.releaseUrl].
+  final Future<void> Function(String localUrl)? releaseUrl;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -342,6 +346,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         recentKey: widget.recentKey,
         subtitlesByDefault: context.read<AccessibilityCubit>().state.captionsOn,
         wrapUrl: widget.wrapUrl,
+        releaseUrl: widget.releaseUrl,
       );
       _cubit!.start();
     }
@@ -564,7 +569,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                 ),
                               ),
                               // Stream badge: real-time bitrate from fvp getMediaInfo()
-                              // (e.g. "4.2 Mbps"), falling back to resolution string.
+                              // (e.g. "0.5 MB/s"), falling back to resolution string.
                               // Hidden when no info is available (streamBadge == null).
                               if (state.streamBadge != null)
                                 Padding(

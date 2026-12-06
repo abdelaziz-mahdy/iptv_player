@@ -198,11 +198,28 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     this.subtitlesByDefault = false,
     this.seekSettle = const Duration(milliseconds: 600),
     this.wrapUrl,
+    this.releaseUrl,
   }) : super(const PlayerUiState());
 
   /// Routes a movie or episode through a local relay (see `VodProxy`); live
   /// channels and a failed relay play the provider's URL directly.
   final Future<String> Function(String url)? wrapUrl;
+
+  /// Stops the relay behind a URL from [wrapUrl] when this player lets go.
+  final Future<void> Function(String localUrl)? releaseUrl;
+  String? _relayUrl;
+
+  Future<void> _releaseRelay() async {
+    final relay = _relayUrl;
+    final release = releaseUrl;
+    _relayUrl = null;
+    if (relay == null || release == null) return;
+    try {
+      await release(relay);
+    } catch (e, st) {
+      appLog.handle(e, st, 'vod proxy release failed');
+    }
+  }
 
   /// How long skip presses must pause before the seek is sent.
   final Duration seekSettle;
@@ -221,7 +238,8 @@ class PlayerCubit extends Cubit<PlayerUiState> {
   /// Formats a bitrate/resolution badge string from the controller's current data.
   ///
   /// Priority:
-  ///   1. If [bitRate] is non-null and > 0 → format as Mbps (≥ 1 000 000) or Kbps.
+  ///   1. If [bitRate] (bits/s) is non-null and > 0 → bytes per second, as
+  ///      MB/s (≥ 1 MB/s) or KB/s, the units the download speed uses.
   ///   2. If bitRate is 0 or null → fall back to [resolutionBadge] (e.g. "1280×720").
   ///   3. If neither is available → return null (no badge shown).
   static String? computeStreamBadge({
@@ -229,13 +247,11 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     required String? resolutionBadge,
   }) {
     if (bitRate != null && bitRate > 0) {
-      if (bitRate >= 1000000) {
-        final mbps = bitRate / 1000000;
-        return '${mbps.toStringAsFixed(1)} Mbps';
-      } else {
-        final kbps = bitRate ~/ 1000;
-        return '$kbps Kbps';
+      final bytes = bitRate / 8;
+      if (bytes >= 1 << 20) {
+        return '${(bytes / (1 << 20)).toStringAsFixed(1)} MB/s';
       }
+      return '${(bytes / 1024).round()} KB/s';
     }
     return resolutionBadge; // may be null
   }
@@ -338,6 +354,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     await _saveProgress();
     appLog.info('app in background: releasing player for $itemKey');
     await _controller.release();
+    await _releaseRelay();
     await _endSession();
   }
 
@@ -391,7 +408,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     final wrap = wrapUrl;
     if (!isLive && wrap != null) {
       try {
-        playUrl = await wrap(url);
+        playUrl = _relayUrl = await wrap(url);
       } catch (e, st) {
         appLog.handle(e, st, 'vod proxy unavailable, playing direct');
       }
@@ -540,7 +557,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     emit(state.copyWith(streamBadge: _streamBadge()));
   }
 
-  /// The instantaneous rate swings from 0 to several Mbps between reads, too
+  /// The instantaneous rate swings from 0 to several MB/s between reads, too
   /// fast to read; the badge shows the average of the last 30 s instead.
   static const bitrateWindow = 15;
   final _bitrateSamples = <int>[];
@@ -721,6 +738,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
       await _statusSub?.cancel();
     } finally {
       await _controller.dispose();
+      await _releaseRelay();
     }
     return super.close();
   }
