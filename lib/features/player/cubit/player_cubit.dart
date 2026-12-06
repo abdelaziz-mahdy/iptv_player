@@ -279,6 +279,34 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     await start();
   }
 
+  /// A frozen picture reopens by itself once; asking the user to press
+  /// Retry for what Retry would do anyway is a wasted step. Frozen again
+  /// soon after means reopening does not help, so then show Retry.
+  static const autoReopenWindow = Duration(minutes: 2);
+  DateTime? _autoReopenedAt;
+  bool _autoReopening = false;
+
+  void _onStuck() {
+    if (_autoReopening || state.error != null) return;
+    final last = _autoReopenedAt;
+    if (last != null && DateTime.now().difference(last) < autoReopenWindow) {
+      emit(state.copyWith(loading: false, error: PlaybackFailure.stuck));
+      return;
+    }
+    _autoReopenedAt = DateTime.now();
+    _autoReopening = true;
+    appLog.info('picture stuck: reopening $itemKey by itself');
+    unawaited(
+      Future<void>(() async {
+        await _endSession();
+        _started = false;
+        if (isClosed) return;
+        emit(state.copyWith(loading: true));
+        await start();
+      }).whenComplete(() => _autoReopening = false),
+    );
+  }
+
   Future<void> _endSession() async {
     _bitrateTimer?.cancel();
     _bitrateTimer = null;
@@ -402,9 +430,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     _statusSub = _controller.status.listen((s) {
       if (isClosed) return;
       if (s.stuck) {
-        if (state.error == null) {
-          emit(state.copyWith(loading: false, error: PlaybackFailure.stuck));
-        }
+        _onStuck();
         return;
       }
       if (s.isPlaying || s.position > Duration.zero) _started = true;

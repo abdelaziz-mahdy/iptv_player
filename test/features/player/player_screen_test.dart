@@ -299,15 +299,23 @@ void main() {
     }
   });
 
-  testWidgets('a stuck decoder says so instead of staying black', (
-    tester,
-  ) async {
+  testWidgets('a decoder stuck again after the reopen says so', (tester) async {
     final controller = FakePlayerController();
     await tester.pumpWidget(_buildPlayer(controller: controller));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     controller.stuck = true;
+    controller.emitStatusForTesting();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Retry'), findsNothing);
+    // Cancelling the status subscription completes on the real event loop.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.initializeCount, 2);
+
     controller.emitStatusForTesting();
     await tester.pump();
     await tester.pump();
