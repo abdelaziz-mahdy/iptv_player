@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Movies and episodes no longer stall on providers that slow each connection
   down after the first minutes: the player reconnects by itself without
   stopping the picture.
+- The player's speed badge shows KB/s and MB/s, the same units as download
+  speeds, instead of Kbps and Mbps.
 - When the picture freezes, the player reopens the video at the same spot by
   itself. You only see Retry if it freezes again right after.
 - On Android the player has no on-screen volume; use the remote.

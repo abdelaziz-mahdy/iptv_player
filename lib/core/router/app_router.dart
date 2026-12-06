@@ -346,6 +346,7 @@ GoRouter buildRouter() {
             onPlayPrevious: onPrev,
             onPlayNext: onNext,
             wrapUrl: VodProxy.instance.wrap,
+            releaseUrl: VodProxy.instance.release,
           );
         },
       ),
