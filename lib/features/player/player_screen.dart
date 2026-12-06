@@ -161,7 +161,11 @@ class PlayerScreen extends StatefulWidget {
     this.recentKey,
     this.onPlayPrevious,
     this.onPlayNext,
+    this.wrapUrl,
   });
+
+  /// See [PlayerCubit.wrapUrl].
+  final Future<String> Function(String url)? wrapUrl;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -337,6 +341,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         playlistId: widget.playlistId,
         recentKey: widget.recentKey,
         subtitlesByDefault: context.read<AccessibilityCubit>().state.captionsOn,
+        wrapUrl: widget.wrapUrl,
       );
       _cubit!.start();
     }

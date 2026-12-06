@@ -30,6 +30,9 @@ class FakePlayerController implements PlayerController {
   Duration? refillLoaded;
 
   int initializeCount = 0;
+
+  /// The URL the last [initialize] opened.
+  String? openedUrl;
   int releaseCount = 0;
 
   /// Emitted as [PlayerStatus.stuck] on every status tick.
@@ -48,6 +51,7 @@ class FakePlayerController implements PlayerController {
   @override
   Future<void> initialize(String url, {Duration? startAt}) async {
     initializeCount++;
+    openedUrl = url;
     final failure = failNextInitializeWith;
     if (failure != null) {
       failNextInitializeWith = null;
