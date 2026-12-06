@@ -785,11 +785,28 @@ void main() {
         expect(controller.initializeCount, 2);
       });
 
-      test('a frozen picture shows the stuck failure; retry reopens', () async {
+      test('a frozen picture reopens by itself, no Retry needed', () async {
         await cubit.start();
         await Future<void>.delayed(Duration.zero);
 
         controller.stuck = true;
+        controller.emitStatusForTesting();
+        controller.stuck = false;
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.error, isNull);
+        expect(controller.initializeCount, 2);
+      });
+
+      test('frozen again right after the reopen shows Retry', () async {
+        await cubit.start();
+        await Future<void>.delayed(Duration.zero);
+
+        controller.stuck = true;
+        controller.emitStatusForTesting();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(controller.initializeCount, 2);
         controller.emitStatusForTesting();
         await Future<void>.delayed(Duration.zero);
         expect(cubit.state.error, PlaybackFailure.stuck);
@@ -799,7 +816,7 @@ void main() {
         await cubit.retry();
         await Future<void>.delayed(Duration.zero);
         expect(cubit.state.error, isNull);
-        expect(controller.initializeCount, 2);
+        expect(controller.initializeCount, 3);
       });
 
       test('retry() without an error is a no-op', () async {
