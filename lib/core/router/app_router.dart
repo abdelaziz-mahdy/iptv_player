@@ -14,6 +14,7 @@ import '../../features/live/live_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/player/player_screen.dart';
 import '../../features/player/video_controller.dart';
+import '../../features/player/vod_proxy.dart';
 import '../../features/playlists/playlists_screen.dart';
 import '../../features/search/cubit/search_cubit.dart';
 import '../../features/search/search_screen.dart';
@@ -344,6 +345,7 @@ GoRouter buildRouter() {
             recentKey: a.recentKey,
             onPlayPrevious: onPrev,
             onPlayNext: onNext,
+            wrapUrl: VodProxy.instance.wrap,
           );
         },
       ),

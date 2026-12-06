@@ -197,7 +197,12 @@ class PlayerCubit extends Cubit<PlayerUiState> {
     this.recentKey,
     this.subtitlesByDefault = false,
     this.seekSettle = const Duration(milliseconds: 600),
+    this.wrapUrl,
   }) : super(const PlayerUiState());
+
+  /// Routes a movie or episode through a local relay (see `VodProxy`); live
+  /// channels and a failed relay play the provider's URL directly.
+  final Future<String> Function(String url)? wrapUrl;
 
   /// How long skip presses must pause before the seek is sent.
   final Duration seekSettle;
@@ -354,9 +359,19 @@ class PlayerCubit extends Cubit<PlayerUiState> {
       'controller=${_controller.runtimeType} url=${scrubUrl(url)}',
     );
 
+    var playUrl = url;
+    final wrap = wrapUrl;
+    if (!isLive && wrap != null) {
+      try {
+        playUrl = await wrap(url);
+      } catch (e, st) {
+        appLog.handle(e, st, 'vod proxy unavailable, playing direct');
+      }
+    }
+
     if (session != _session || isClosed) return;
     try {
-      await _controller.initialize(url, startAt: startAt);
+      await _controller.initialize(playUrl, startAt: startAt);
       if (session != _session || isClosed) return;
       _applyTracks();
       await _controller.play();

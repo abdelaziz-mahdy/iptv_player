@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Home banner features a different movie each day.
 
 ### Changed
+- Movies and episodes no longer stall on providers that slow each connection
+  down after the first minutes: the player reconnects by itself without
+  stopping the picture.
 - On Android the player has no on-screen volume; use the remote.
 - "My List" is now called Favorites, with a heart, like everywhere else.
 - On a TV, posters show a heart only for favorites.

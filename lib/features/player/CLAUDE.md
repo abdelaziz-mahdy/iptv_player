@@ -57,6 +57,21 @@ The only debug flag left (`core/debug_flags.dart`), off in shipping builds:
 
 ---
 
+## VodProxy (`vod_proxy.dart`)
+
+Movies and episodes play through `http://127.0.0.1:<port>/v/<token>`
+(`PlayerCubit.wrapUrl`, set by the router; live channels and a failed relay
+use the provider URL). The user's provider sends ~10% of the requested
+bytes at full speed per connection, then ~1.2 Mb/s for good (measured
+2026-12-06); a new connection at the same byte gets the burst again. The
+relay reads up to 32 MB ahead, samples speed only while not paused for a full
+buffer, and reconnects at the current byte when the 5 s average drops under
+25% of the connection's peak (not before 10 s). The old connection is closed
+first (one-stream accounts); a new player request for the same token drops
+the previous one. It always asks upstream for `bytes=N-`, because the
+provider omits `Accept-Ranges`. Real run: 424 MB in 2 min against 78 MB
+direct.
+
 ## PlayerCubit (`cubit/player_cubit.dart`)
 
 Manages playback state, controls visibility, and VOD progress persistence.

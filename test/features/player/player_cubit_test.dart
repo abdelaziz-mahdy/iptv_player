@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptv_player/data/models/models.dart';
 import 'package:iptv_player/features/player/cubit/player_cubit.dart';
@@ -836,5 +838,57 @@ void main() {
         );
       });
     });
+  });
+
+  group('stream relay', () {
+    Future<String?> openedUrl(
+      MediaKind kind,
+      Future<String> Function(String) wrap,
+    ) async {
+      final controller = FakePlayerController();
+      final cubit = PlayerCubit(
+        controller,
+        FakePlaybackRepository(),
+        itemKey: 'x:1',
+        url: 'http://provider/1.mkv',
+        title: 'T',
+        kind: kind,
+        playlistId: 'p1',
+        wrapUrl: wrap,
+      );
+      await cubit.start();
+      await cubit.close();
+      return controller.openedUrl;
+    }
+
+    Future<String> relay(String url) async => 'http://127.0.0.1:1/v/a';
+
+    test('movies and episodes play through the relay', () async {
+      expect(await openedUrl(MediaKind.movie, relay), 'http://127.0.0.1:1/v/a');
+      expect(
+        await openedUrl(MediaKind.episode, relay),
+        'http://127.0.0.1:1/v/a',
+      );
+    });
+
+    test('live channels play the provider URL', () async {
+      expect(
+        await openedUrl(MediaKind.channel, relay),
+        'http://provider/1.mkv',
+      );
+    });
+
+    test(
+      'a relay that fails to start falls back to the provider URL',
+      () async {
+        expect(
+          await openedUrl(
+            MediaKind.movie,
+            (_) async => throw const SocketException('bind'),
+          ),
+          'http://provider/1.mkv',
+        );
+      },
+    );
   });
 }
