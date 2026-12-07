@@ -72,11 +72,15 @@ the previous one. It always asks upstream for `bytes=N-`, because the
 provider omits `Accept-Ranges`. Real run: 424 MB in 2 min against 78 MB
 direct.
 
+The body goes out on the detached socket (`detachSocket`, `Connection:
+close`), because `HttpResponse.add`/`flush` keep succeeding after the player
+hangs up: a closed player's relay pulled the rest of the file from the
+provider at full speed (TV 2026-12-06: four at once, app at 290% CPU). The
+socket's `onDone` aborts the relay.
+
 Only the newest `wrap()` URL is served: `wrap()` drops every earlier token
 (404) and aborts its relays, and the cubit calls `releaseUrl` on close and on
-background. A closed player's MDK reader kept its request open, so old relays
-pulled from the provider for minutes and kicked the new one off a one-stream
-account (TV logs 2026-12-06: three relays, `(error)` reconnects ping-ponging).
+background, so old relays cannot kick the new one off a one-stream account.
 
 ## PlayerCubit (`cubit/player_cubit.dart`)
 

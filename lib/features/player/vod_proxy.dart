@@ -213,13 +213,33 @@ class _Relay {
       return;
     }
 
+    // HttpResponse never reports a player that hung up: add and flush keep
+    // succeeding, so the relay went on pulling the whole file from the
+    // provider (TV, 2026-12-06). The raw socket reports it at once.
+    out.persistentConnection = false;
+    // Without a length the body ends when the socket closes.
+    if (out.contentLength < 0) out.headers.chunkedTransferEncoding = false;
+    final Socket socket;
+    try {
+      socket = await out.detachSocket();
+    } catch (_) {
+      await _closeUpstream();
+      return;
+    }
+    socket.listen(
+      (_) {},
+      onError: (Object _) => unawaited(abort()),
+      onDone: () => unawaited(abort()),
+      cancelOnError: true,
+    );
+
     appLog.info(
       '$_tag: open at ${_mb(_pos)} MB'
       '${_resumable ? '' : ' (provider cannot resume, no reconnects)'}',
     );
     _attach(first);
     _ticker = Timer.periodic(proxy.tick, (_) => _onTick());
-    await _pump(out);
+    await _pump(socket);
   }
 
   Future<HttpClientResponse> _connect(String method, String? range) async {
@@ -349,7 +369,7 @@ class _Relay {
     }
   }
 
-  Future<void> _pump(HttpResponse out) async {
+  Future<void> _pump(Socket out) async {
     try {
       while (true) {
         if (_queue.isEmpty) {
@@ -373,11 +393,15 @@ class _Relay {
         await out.flush();
         _served += chunk.length;
       }
-      await out.close();
+      if (_aborted) {
+        out.destroy();
+      } else {
+        await out.close();
+      }
     } catch (_) {
       // The player closed the request (seek or exit), or the provider failed
       // for good: the short body tells the player the stream broke.
-      unawaited(out.close().catchError((_) {}));
+      out.destroy();
     } finally {
       await abort();
       final secs = DateTime.now().difference(_startedAt).inSeconds;
