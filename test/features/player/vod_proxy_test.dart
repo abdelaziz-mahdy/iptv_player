@@ -223,6 +223,24 @@ void main() {
     client.close(force: true);
   });
 
+  test('a player that hangs up closes the provider connection', () async {
+    await setUpProvider(size: 8 << 20);
+    final local = Uri.parse(await proxy.wrap(provider.url));
+    final socket = await Socket.connect(local.host, local.port);
+    socket.write('GET ${local.path} HTTP/1.1\r\nHost: x\r\n\r\n');
+    var got = 0;
+    final sub = socket.listen((d) => got += d.length);
+    await waitFor(() => got > 0);
+    await sub.cancel();
+    socket.destroy();
+
+    await waitFor(() => proxy.openUpstreams == 0);
+    expect(proxy.openUpstreams, 0);
+    final requests = provider.requests;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(provider.requests, requests, reason: 'no reconnects after hang-up');
+  });
+
   test('a provider without ranges is passed through as is', () async {
     await setUpProvider(ranges: false, size: 256 << 10);
     final (resp, body) = await _get(await proxy.wrap(provider.url));
