@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:iptv_player/core/di/injection.dart';
@@ -819,33 +820,60 @@ class _SeasonChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // Past the row's end, directional focus picked the nearest control in
+    // that direction: Right on the last season dropped to episode 1, Left on
+    // the first jumped to Back. The row's ends now hold the focus.
+    KeyEventResult holdEdge(int i, KeyEvent e) {
+      if (e is KeyUpEvent) return KeyEventResult.ignored;
+      final key = e.logicalKey;
+      final towardStart = rtl
+          ? LogicalKeyboardKey.arrowRight
+          : LogicalKeyboardKey.arrowLeft;
+      final towardEnd = rtl
+          ? LogicalKeyboardKey.arrowLeft
+          : LogicalKeyboardKey.arrowRight;
+      if ((key == towardStart && i == 0) ||
+          (key == towardEnd && i == seasons.length - 1)) {
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: List.generate(seasons.length, (i) {
           final selected = i == selectedIndex;
           return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FocusableButton(
-              semanticLabel: l10n.seasonNumber(seasons[i].number),
-              onPressed: () => onSelect(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? context.palette.accent
-                      : context.palette.surface2,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'S${seasons[i].number}',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: selected ? context.palette.bg : context.palette.fg,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (_, e) => holdEdge(i, e),
+              child: FocusableButton(
+                semanticLabel: l10n.seasonNumber(seasons[i].number),
+                onPressed: () => onSelect(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? context.palette.accent
+                        : context.palette.surface2,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'S${seasons[i].number}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: selected ? context.palette.bg : context.palette.fg,
+                      fontWeight: selected
+                          ? FontWeight.w700
+                          : FontWeight.normal,
+                    ),
                   ),
                 ),
               ),

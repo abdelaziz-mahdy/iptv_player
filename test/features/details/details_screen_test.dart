@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptv_player/core/di/injection.dart';
 import 'package:iptv_player/core/theme/app_palette.dart';
@@ -315,5 +316,54 @@ void main() {
 
     expect(find.text('Resume · 38m left'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
+  });
+
+  testWidgets('Left and Right at the ends of the season row stay on it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const series = Series(
+      id: 'p1:series:s4',
+      playlistId: 'p1',
+      title: 'Two Seasons',
+    );
+    await tester.pumpWidget(
+      _wrap(
+        DetailsScreen.series(series, onBack: () {}, onPlayEpisode: (_, _) {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    String? focusedLabel() {
+      String? label;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+        final w = e.widget;
+        if (w is Semantics && w.properties.label != null) {
+          label = w.properties.label;
+          return false;
+        }
+        return true;
+      });
+      return label;
+    }
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    Focus.of(tester.element(find.text('S2'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(focusedLabel(), 'Season 2');
+
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(focusedLabel(), 'Season 2', reason: 'not down to episode 1');
+
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(focusedLabel(), 'Season 1');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(focusedLabel(), 'Season 1', reason: 'not out to Back');
   });
 }
