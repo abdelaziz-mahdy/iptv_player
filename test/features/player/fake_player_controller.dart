@@ -117,11 +117,20 @@ class FakePlayerController implements PlayerController {
   @override
   int? activeSubtitle;
 
-  @override
-  void selectAudio(int id) => activeAudio = id;
+  /// Every track switch the player was asked for, e.g. `subtitle:0`.
+  final trackSwitches = <String>[];
 
   @override
-  void selectSubtitle(int? id) => activeSubtitle = id;
+  void selectAudio(int id) {
+    trackSwitches.add('audio:$id');
+    activeAudio = id;
+  }
+
+  @override
+  void selectSubtitle(int? id) {
+    trackSwitches.add('subtitle:${id ?? 'off'}');
+    activeSubtitle = id;
+  }
 
   @override
   Future<void> dispose() async {

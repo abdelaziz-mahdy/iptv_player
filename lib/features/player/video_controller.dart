@@ -228,9 +228,12 @@ class VideoPlayerControllerAdapter implements PlayerController {
     _activeAudio =
         c.getActiveAudioTracks()?.firstOrNull ??
         (_audioTracks.isEmpty ? null : 0);
-    // Off until the player asks for one: MDK would otherwise pick track 0.
-    c.setSubtitleTracks(const []);
-    _activeSubtitle = null;
+    // MDK opens with the first subtitle track on. Left as is: every switch
+    // makes it read the file again, and seeks right after the two switches
+    // done here before hung the picture (TV 2026-12-06).
+    _activeSubtitle = _subtitleTracks.isEmpty
+        ? null
+        : c.getActiveSubtitleTracks()?.firstOrNull;
     appLog.info(
       'tracks: audio=${_audioTracks.map((t) => t.label).toList()} '
       'subtitles=${_subtitleTracks.map((t) => t.label).toList()}',
@@ -292,6 +295,7 @@ class VideoPlayerControllerAdapter implements PlayerController {
 
   @override
   void selectAudio(int id) {
+    if (id == _activeAudio) return;
     // MDK reloads after a track switch; like a skip, that is not a stall.
     _lastSeekAt = DateTime.now();
     _controller?.setAudioTracks([id]);
@@ -301,6 +305,7 @@ class VideoPlayerControllerAdapter implements PlayerController {
 
   @override
   void selectSubtitle(int? id) {
+    if (id == _activeSubtitle) return;
     _lastSeekAt = DateTime.now();
     _controller?.setSubtitleTracks(id == null ? const [] : [id]);
     _activeSubtitle = id;

@@ -452,7 +452,9 @@ void main() {
       setUp(() {
         controller.audioTracks = tracks;
         controller.subtitleTracks = tracks;
+        // MDK opens a stream with the first track of each kind on.
         controller.activeAudio = 0;
+        controller.activeSubtitle = 0;
       });
 
       test('start lists the stream tracks, subtitles off', () async {
@@ -463,14 +465,26 @@ void main() {
         expect(c.state.subtitleTracks, tracks);
         expect(c.state.activeAudio, 0);
         expect(c.state.activeSubtitle, isNull);
+        expect(controller.trackSwitches, ['subtitle:off']);
       });
 
-      test('subtitles on by default picks the first track', () async {
+      test('subtitles on by default keeps the track MDK opened with', () async {
         final c = make(subtitlesByDefault: true);
         addTearDown(c.close);
         await c.start();
         expect(c.state.activeSubtitle, 0);
         expect(controller.activeSubtitle, 0);
+        expect(controller.trackSwitches, isEmpty);
+      });
+
+      test('a reopen does not switch tracks that are already right', () async {
+        final c = make(subtitlesByDefault: true);
+        addTearDown(c.close);
+        await c.start();
+        await c.suspendForBackground();
+        await c.resumeFromBackground();
+        expect(controller.activeSubtitle, 0);
+        expect(controller.trackSwitches, isEmpty);
       });
 
       test('picking tracks reaches the player and survives a reopen', () async {
@@ -484,7 +498,7 @@ void main() {
 
         // The reopened stream starts on its defaults again.
         controller.activeAudio = 0;
-        controller.activeSubtitle = null;
+        controller.activeSubtitle = 0;
         await c.suspendForBackground();
         await c.resumeFromBackground();
         expect(controller.activeAudio, 1);

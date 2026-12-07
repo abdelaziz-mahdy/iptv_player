@@ -627,13 +627,20 @@ class PlayerCubit extends Cubit<PlayerUiState> {
   void _applyTracks() {
     final subs = _controller.subtitleTracks;
     final audio = _controller.audioTracks;
+    int? wantSub;
     if (_tracksChosen) {
       final a = state.activeAudio;
-      if (a != null && a < audio.length) _controller.selectAudio(a);
+      if (a != null && a < audio.length && a != _controller.activeAudio) {
+        _controller.selectAudio(a);
+      }
       final sub = state.activeSubtitle;
-      if (sub != null && sub < subs.length) _controller.selectSubtitle(sub);
+      wantSub = sub != null && sub < subs.length ? sub : null;
     } else if (subtitlesByDefault && subs.isNotEmpty) {
-      _controller.selectSubtitle(subs.first.id);
+      wantSub = subs.first.id;
+    }
+    // Each switch makes MDK read the file again; switch only on a change.
+    if (wantSub != _controller.activeSubtitle) {
+      _controller.selectSubtitle(wantSub);
     }
     emit(
       state.copyWith(
