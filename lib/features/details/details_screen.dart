@@ -806,7 +806,7 @@ class _SeriesDetailBody extends StatelessWidget {
 // Season chips
 // ---------------------------------------------------------------------------
 
-class _SeasonChips extends StatelessWidget {
+class _SeasonChips extends StatefulWidget {
   final List<Season> seasons;
   final int selectedIndex;
   final void Function(int) onSelect;
@@ -818,7 +818,42 @@ class _SeasonChips extends StatelessWidget {
   });
 
   @override
+  State<_SeasonChips> createState() => _SeasonChipsState();
+}
+
+class _SeasonChipsState extends State<_SeasonChips> {
+  final _nodes = <FocusNode>[];
+
+  void _syncNodes() {
+    while (_nodes.length < widget.seasons.length) {
+      _nodes.add(FocusNode());
+    }
+    while (_nodes.length > widget.seasons.length) {
+      _nodes.removeLast().dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final n in _nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  // Up or Down into the row lands on the nearest chip; send it to the
+  // selected season instead. Taps don't move focus, so this is D-pad only.
+  void _onRowFocus(bool hasFocus) {
+    if (!hasFocus) return;
+    final i = widget.selectedIndex;
+    if (i < 0 || i >= _nodes.length || _nodes[i].hasFocus) return;
+    _nodes[i].requestFocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    _syncNodes();
+    final seasons = widget.seasons;
     final l10n = AppLocalizations.of(context)!;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Past the row's end, directional focus picked the nearest control in
@@ -840,46 +875,54 @@ class _SeasonChips extends StatelessWidget {
       return KeyEventResult.ignored;
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: List.generate(seasons.length, (i) {
-          final selected = i == selectedIndex;
-          return Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: (_, e) => holdEdge(i, e),
-              child: FocusableButton(
-                semanticLabel: l10n.seasonNumber(seasons[i].number),
-                onPressed: () => onSelect(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? context.palette.accent
-                        : context.palette.surface2,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'S${seasons[i].number}',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: selected ? context.palette.bg : context.palette.fg,
-                      fontWeight: selected
-                          ? FontWeight.w700
-                          : FontWeight.normal,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: _onRowFocus,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(seasons.length, (i) {
+            final selected = i == widget.selectedIndex;
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: (_, e) => holdEdge(i, e),
+                child: FocusableButton(
+                  focusNode: _nodes[i],
+                  semanticLabel: l10n.seasonNumber(seasons[i].number),
+                  onPressed: () => widget.onSelect(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? context.palette.accent
+                          : context.palette.surface2,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'S${seasons[i].number}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: selected
+                            ? context.palette.bg
+                            : context.palette.fg,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.normal,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -913,16 +956,27 @@ class _EpisodeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (episodes.isEmpty) return const SizedBox.shrink();
-    return Column(
-      children: [
-        for (var i = 0; i < episodes.length; i++)
-          _EpisodeRow(
-            episode: episodes[i],
-            progress: progressByKey['episode:${episodes[i].id}'],
-            onPlay: () => onPlayAt(i),
-            duration: _fmt(episodes[i].durationSec),
-          ),
-      ],
+    // Rows span the width: Left or Right would leave the list for Back.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, e) =>
+          e is! KeyUpEvent &&
+              (e.logicalKey == LogicalKeyboardKey.arrowLeft ||
+                  e.logicalKey == LogicalKeyboardKey.arrowRight)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored,
+      child: Column(
+        children: [
+          for (var i = 0; i < episodes.length; i++)
+            _EpisodeRow(
+              episode: episodes[i],
+              progress: progressByKey['episode:${episodes[i].id}'],
+              onPlay: () => onPlayAt(i),
+              duration: _fmt(episodes[i].durationSec),
+            ),
+        ],
+      ),
     );
   }
 }

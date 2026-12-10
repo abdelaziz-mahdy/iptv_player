@@ -354,6 +354,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tester.tap(find.text('S2'));
+    await tester.pumpAndSettle();
     Focus.of(tester.element(find.text('S2'))).requestFocus();
     await tester.pumpAndSettle();
     expect(focusedLabel(), 'Season 2');
@@ -365,5 +367,58 @@ void main() {
     expect(focusedLabel(), 'Season 1');
     await press(LogicalKeyboardKey.arrowLeft);
     expect(focusedLabel(), 'Season 1', reason: 'not out to Back');
+  });
+
+  testWidgets('Up and Down into the season row land on the selected season', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(960, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const series = Series(
+      id: 'p1:series:s4',
+      playlistId: 'p1',
+      title: 'Two Seasons',
+    );
+    await tester.pumpWidget(
+      _wrap(
+        DetailsScreen.series(series, onBack: () {}, onPlayEpisode: (_, _) {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    String? focusedLabel() {
+      String? label;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+        final w = e.widget;
+        if (w is Semantics && w.properties.label != null) {
+          label = w.properties.label;
+          return false;
+        }
+        return true;
+      });
+      return label;
+    }
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    // Play is autofocused; Season 1 is selected.
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(focusedLabel(), 'Season 1', reason: 'not the nearest chip');
+
+    await press(LogicalKeyboardKey.arrowDown);
+    final episode = focusedLabel();
+    expect(episode, startsWith('Play episode 1'));
+
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(focusedLabel(), episode, reason: 'not out to Back');
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(focusedLabel(), episode);
+
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(), 'Season 1');
   });
 }
