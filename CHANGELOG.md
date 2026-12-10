@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- On a series page, pressing Right on the last season or Left on the first
+  one no longer jumps to episode 1 or the Back button.
+- On a series page, moving up or down into the seasons lands on the season
+  you are viewing, and Left or Right on an episode no longer jumps to the
+  Back button.
 - Play on the Home banner starts the movie instead of opening its details.
 - The Home banner title and the Synopsis heading use the app's font and size.
 - Continue Watching no longer lists items removed from the playlist.
