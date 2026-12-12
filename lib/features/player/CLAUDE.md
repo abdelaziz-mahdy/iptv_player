@@ -34,6 +34,10 @@ until the decoder-to-SurfaceView path landed; it is gone (removed with its
   upstream (fvp#384) but not in a released SDK, so the override stays.
 - `'buffer': '2000+30000'` — 30 s of network buffer; the default 1 s/4 s
   starved on burst-serving IPTV providers.
+- `'seekInCache': false` (fork option): every seek goes to the source
+  through the relay. MDK's in-cache seek froze the picture on the TV, and
+  the frozen player's release then hung (2026-12-11: 7 of 11 in-cache seeks
+  followed by a freeze or leak, 1 of 15 source seeks).
 - `initialize(startAt:)` seeks after init (video_player has no start option).
 
 **Pinned to a fork** (`pubspec.yaml` `dependency_overrides`):
