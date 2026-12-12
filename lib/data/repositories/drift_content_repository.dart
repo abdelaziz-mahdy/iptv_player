@@ -265,7 +265,7 @@ class DriftContentRepository implements ContentRepository {
           ),
       ]);
       for (final entry in detail.episodesBySeason.entries) {
-        await _db.upsertEpisodes([
+        await _db.replaceEpisodes(entry.key, [
           for (final e in entry.value)
             EpisodesCompanion.insert(
               id: e.id,
