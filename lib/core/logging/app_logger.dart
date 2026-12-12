@@ -65,6 +65,11 @@ class _FileLogObserver extends TalkerObserver {
   /// chatty run does not turn into one write syscall per log entry.
   Timer? _flushTimer;
 
+  /// Bytes in today's file. Writing stops at [maxFileBytes] so a chatty
+  /// build (MDK at full verbosity) cannot fill the TV's storage.
+  int _fileBytes = 0;
+  static const maxFileBytes = 40 * 1024 * 1024;
+
   void _scheduleFlush() {
     if (_flushTimer?.isActive ?? false) return;
     _flushTimer = Timer(const Duration(seconds: 2), flush);
@@ -103,8 +108,9 @@ class _FileLogObserver extends TalkerObserver {
       }
 
       final today = DateTime.now().toIso8601String().substring(0, 10);
-      _sink = File('${dir.path}/app-$today.log')
-          .openWrite(mode: FileMode.append);
+      final file = File('${dir.path}/app-$today.log');
+      _fileBytes = await file.exists() ? await file.length() : 0;
+      _sink = file.openWrite(mode: FileMode.append);
       for (final line in _buffer) {
         _sink!.writeln(line);
       }
@@ -120,7 +126,11 @@ class _FileLogObserver extends TalkerObserver {
     final line = scrubUrl(data.generateTextMessage());
     final sink = _sink;
     if (sink != null) {
-      sink.writeln(line);
+      if (_fileBytes >= maxFileBytes) return;
+      _fileBytes += line.length + 1;
+      sink.writeln(
+        _fileBytes >= maxFileBytes ? 'log full: later lines dropped' : line,
+      );
       _scheduleFlush();
     } else if (_buffer.length < _bufferCap) {
       _buffer.add(line);
