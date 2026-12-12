@@ -110,7 +110,10 @@ freed (fvp#412) and blacks out every later video (TV logs 2026-12-04). A
 `_session` counter stops a `start()` that was still opening.
 **Leak + stuck detection (adapter):** every native release is timed
 (`player released (why) in N ms`); one still running after 5 s logs
-`decoder leaked` and bumps `leakedPlayers`. A 2 s watchdog flags `stuck` when
+`decoder leaked` and bumps `leakedPlayers`. A new player waits up to 5 s
+for older releases to finish (`CloseGate`) before it opens: on the TV,
+releases overlapped by a new open were the ones that leaked (5 of 6,
+2026-12-11). A 2 s watchdog flags `stuck` when
 the position is frozen 12 s while playing, or 60 s with ≥ 10 s loaded (not
 during the refill hold); the cubit shows `PlaybackFailure.stuck` with Retry.
 **Do not rely on `close()` alone** — TV apps are killed without a clean dispose.
