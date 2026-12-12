@@ -113,7 +113,11 @@ freed (fvp#412) and blacks out every later video (TV logs 2026-12-04). A
 `decoder leaked` and bumps `leakedPlayers`. A new player waits up to 5 s
 for older releases to finish (`CloseGate`) before it opens: on the TV,
 releases overlapped by a new open were the ones that leaked (5 of 6,
-2026-12-11). A 2 s watchdog flags `stuck` when
+2026-12-11). The ordering used to come for free: before fvp#413 the
+delete blocked the main thread (ANR, then Android killed the app, which
+freed the decoder). #413 moved the delete to a helper isolate, so a stuck
+delete now leaks its decoder instead and the next player could open
+alongside it. Don't revert #413; keep the gate. A 2 s watchdog flags `stuck` when
 the position is frozen 12 s while playing, or 60 s with ≥ 10 s loaded (not
 during the refill hold); the cubit shows `PlaybackFailure.stuck` with Retry.
 **Do not rely on `close()` alone** — TV apps are killed without a clean dispose.
