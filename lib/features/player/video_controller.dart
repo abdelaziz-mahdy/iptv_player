@@ -145,6 +145,9 @@ class VideoPlayerControllerAdapter implements PlayerController {
                 'maxHeight': 1088,
                 // Back to true once fvp#420 is fixed (see above).
                 'tunnel': false,
+                // In-cache seeks froze the picture on the TV (7 of 11 on
+                // 2026-12-11, against 1 of 15 seeks to the source).
+                'seekInCache': false,
                 'player': {
                   if (kAudioRenderer.isNotEmpty)
                     'audio.renderer': kAudioRenderer,

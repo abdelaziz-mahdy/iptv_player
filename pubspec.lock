@@ -482,8 +482,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "7485ec1419916a6de25eba81a6aeba01992be13e"
-      resolved-ref: "7485ec1419916a6de25eba81a6aeba01992be13e"
+      ref: "8cd441522856f1ccb7ea359d8432edf58075ae97"
+      resolved-ref: "8cd441522856f1ccb7ea359d8432edf58075ae97"
       url: "https://github.com/abdelaziz-mahdy/fvp.git"
     source: git
     version: "0.40.0"
