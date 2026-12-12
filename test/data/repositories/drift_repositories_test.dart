@@ -115,7 +115,7 @@ void main() {
           number: 2,
         ),
       ]);
-      await db.upsertEpisodes([
+      await db.replaceEpisodes('$seriesId:season:1', [
         EpisodesCompanion.insert(
           id: '$seriesId:season:1:ep:1',
           seasonId: '$seriesId:season:1',

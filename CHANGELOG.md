@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- A series the provider lists twice shows each episode once, with its real
+  episode number.
 - Skipping forward or back is much less likely to freeze the picture.
 - The app no longer closes by itself when the TV wakes up with a video open.
 - Retrying or switching videos quickly no longer leaves old players running,
