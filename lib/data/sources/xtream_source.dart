@@ -65,8 +65,7 @@ noor.Channel channelFromLive(
     number: item.num != null ? '${item.num}' : '${index + 1}',
     logoUrl: item.streamIcon?.isEmpty ?? true ? null : item.streamIcon,
     streamUrl: streamUrl,
-    categoryId:
-        item.categoryId != null ? '${item.categoryId}' : null,
+    categoryId: item.categoryId != null ? '${item.categoryId}' : null,
   );
 }
 
@@ -101,8 +100,7 @@ noor.VodItem vodItemFromXtream(
     playlistId: playlistId,
     title: item.title ?? item.name ?? '',
     posterUrl: item.streamIcon?.isEmpty ?? true ? null : item.streamIcon,
-    categoryId:
-        item.categoryId != null ? '${item.categoryId}' : null,
+    categoryId: item.categoryId != null ? '${item.categoryId}' : null,
     year: item.year?.isEmpty ?? true ? null : item.year,
     rating: _safeRating(item.rating),
     streamUrl: streamUrl,
@@ -113,17 +111,13 @@ noor.VodItem vodItemFromXtream(
 ///
 /// Series have no direct playback URL at the list level; episodes are fetched
 /// on demand via [XtreamClient.seriesInfoData].
-noor.Series seriesFromXtream(
-  xc.SeriesItem item, {
-  required String playlistId,
-}) {
+noor.Series seriesFromXtream(xc.SeriesItem item, {required String playlistId}) {
   return noor.Series(
     id: '$playlistId:series:${item.seriesId ?? 0}',
     playlistId: playlistId,
     title: item.title ?? item.name ?? '',
     posterUrl: item.cover?.isEmpty ?? true ? null : item.cover,
-    categoryId:
-        item.categoryId != null ? '${item.categoryId}' : null,
+    categoryId: item.categoryId != null ? '${item.categoryId}' : null,
     year: item.year?.isEmpty ?? true ? null : item.year,
     rating: _safeRating(item.rating),
   );
@@ -208,8 +202,7 @@ noor.SeriesDetail seriesDetailFromXtreamInfo({
   final seasonNumbers = <int>{
     for (final s in xcSeasons) s.seasonNumber ?? 1,
     for (final k in xcEpisodeMap.keys) int.tryParse(k) ?? 1,
-  }.toList()
-    ..sort();
+  }.toList()..sort();
 
   final domainSeasons = <noor.Season>[];
   final episodesBySeason = <String, List<noor.Episode>>{};
@@ -222,15 +215,19 @@ noor.SeriesDetail seriesDetailFromXtreamInfo({
       number: num,
     );
     domainSeasons.add(season);
-    episodesBySeason[season.id] = xcEps
-        .map((e) => episodeFromXtreamEpisode(
+    episodesBySeason[season.id] = cleanEpisodeList(
+      xcEps
+          .map(
+            (e) => episodeFromXtreamEpisode(
               e,
               seasonId: season.id,
               serverUrl: serverUrl,
               username: username,
               password: password,
-            ))
-        .toList();
+            ),
+          )
+          .toList(),
+    );
   }
 
   return noor.SeriesDetail(
@@ -239,6 +236,42 @@ noor.SeriesDetail seriesDetailFromXtreamInfo({
     episodesBySeason: episodesBySeason,
   );
 }
+
+final _sxxEyy = RegExp(r'S\d{1,3}[ ._-]?E(\d{1,4})', caseSensitive: false);
+
+/// For episodes whose title has an `SxxEyy` tag: drops copies uploaded
+/// twice (same title and length) and takes the number from the tag. Titles
+/// without a tag are left alone; some providers name every episode after
+/// the series.
+///
+/// Providers re-upload whole seasons and list both copies, numbered on
+/// (one series came as 96 episodes: 48 pairs with the same title and
+/// length, numbered 1–96). Of each pair, the lowest id (first upload) stays.
+List<noor.Episode> cleanEpisodeList(List<noor.Episode> episodes) {
+  final byId = [...episodes]..sort((a, b) => _rawId(a).compareTo(_rawId(b)));
+  final seen = <String>{};
+  final kept = <noor.Episode>[];
+  var changed = false;
+  for (final e in byId) {
+    final title = e.title.trim();
+    final n = int.tryParse(_sxxEyy.firstMatch(title)?.group(1) ?? '');
+    if (n == null) {
+      kept.add(e);
+      continue;
+    }
+    if (!seen.add('$title|${e.durationSec}')) {
+      changed = true;
+      continue;
+    }
+    if (n != e.number) changed = true;
+    kept.add(e.copyWith(number: n));
+  }
+  // A clean list keeps the provider's order.
+  if (!changed) return episodes;
+  return kept..sort((a, b) => a.number.compareTo(b.number));
+}
+
+int _rawId(noor.Episode e) => int.tryParse(e.id.split(':ep:').last) ?? 0;
 
 // ---------------------------------------------------------------------------
 // Private URL builders
@@ -333,12 +366,9 @@ class XtreamSource {
     required String password,
     required String playlistId,
   }) async {
-    final client = _overrideClient ??
-        xc.XtreamClient(
-          url: serverUrl,
-          username: username,
-          password: password,
-        );
+    final client =
+        _overrideClient ??
+        xc.XtreamClient(url: serverUrl, username: username, password: password);
 
     try {
       final results = await Future.wait([
@@ -381,7 +411,8 @@ class XtreamSource {
       ];
 
       final series = [
-        for (final item in seriesItems) seriesFromXtream(item, playlistId: playlistId),
+        for (final item in seriesItems)
+          seriesFromXtream(item, playlistId: playlistId),
       ];
 
       final categories = [
@@ -396,7 +427,12 @@ class XtreamSource {
             (type: 'series', id: '${c.categoryId}', name: c.categoryName!),
       ];
 
-      return XtreamContent(channels: channels, movies: movies, series: series, categories: categories);
+      return XtreamContent(
+        channels: channels,
+        movies: movies,
+        series: series,
+        categories: categories,
+      );
     } finally {
       // Only close clients we created; injected clients are managed externally.
       if (_overrideClient == null) client.close();
@@ -418,12 +454,9 @@ class XtreamSource {
     required String password,
     required String vodStreamId,
   }) async {
-    final client = _overrideClient ??
-        xc.XtreamClient(
-          url: serverUrl,
-          username: username,
-          password: password,
-        );
+    final client =
+        _overrideClient ??
+        xc.XtreamClient(url: serverUrl, username: username, password: password);
     try {
       final data = await client.vodInfoData(
         xc.VodItem(streamId: int.parse(vodStreamId)),
@@ -459,12 +492,9 @@ class XtreamSource {
     required String seriesId,
     required String playlistId,
   }) async {
-    final client = _overrideClient ??
-        xc.XtreamClient(
-          url: serverUrl,
-          username: username,
-          password: password,
-        );
+    final client =
+        _overrideClient ??
+        xc.XtreamClient(url: serverUrl, username: username, password: password);
     try {
       final info = await client.seriesInfoData(
         xc.SeriesItem(seriesId: int.parse(seriesId)),

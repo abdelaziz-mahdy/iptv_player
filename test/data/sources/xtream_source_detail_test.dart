@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptv_player/data/sources/xtream_source.dart';
+import 'package:iptv_player/data/models/models.dart';
 import 'package:xtream_code_client/xtream_code_client.dart'
     as xc
     show Season, Episode, EpisodeInfo;
@@ -54,11 +55,11 @@ void main() {
 
   group('seriesDetailFromXtreamInfo', () {
     xc.Episode ep(int id, int num) => xc.Episode(
-          id: id,
-          episodeNum: num,
-          containerExtension: 'mp4',
-          info: const xc.EpisodeInfo(),
-        );
+      id: id,
+      episodeNum: num,
+      containerExtension: 'mp4',
+      info: const xc.EpisodeInfo(),
+    );
 
     test('drops seasons advertised in metadata that have no episodes', () {
       // Provider lists 4 seasons (related shows grouped together) but only
@@ -170,11 +171,7 @@ void main() {
     });
 
     test('streamUrl defaults to mp4 when containerExtension is null', () {
-      const xcEp = xc.Episode(
-        id: 10,
-        episodeNum: 1,
-        info: xc.EpisodeInfo(),
-      );
+      const xcEp = xc.Episode(id: 10, episodeNum: 1, info: xc.EpisodeInfo());
       final e = episodeFromXtreamEpisode(
         xcEp,
         seasonId: 'pl1:series:5:season:1',
@@ -235,6 +232,48 @@ void main() {
         password: password,
       );
       expect(e.durationSec, 2700);
+    });
+  });
+
+  group('cleanEpisodeList', () {
+    Episode ep(int id, int num, String title, [int? dur = 1400]) => Episode(
+      id: 'pl1:series:5:season:1:ep:$id',
+      seasonId: 'pl1:series:5:season:1',
+      title: title,
+      number: num,
+      durationSec: dur,
+      streamUrl: 'http://x/$id.mkv',
+    );
+
+    test('a season uploaded twice keeps one copy, numbered from the tag', () {
+      // Shape of a real provider reply: two uploads interleaved, numbered
+      // 1..4 by the provider.
+      final out = cleanEpisodeList([
+        ep(101, 1, 'Show.S01E01.1080p'),
+        ep(201, 2, 'Show.S01E01.1080p'),
+        ep(102, 3, 'Show.S01E02.1080p', 1380),
+        ep(202, 4, 'Show.S01E02.1080p', 1380),
+      ]);
+      expect(out.map((e) => e.id.split(':ep:').last), ['101', '102']);
+      expect(out.map((e) => e.number), [1, 2]);
+    });
+
+    test('same tag with a different length is not a duplicate', () {
+      final out = cleanEpisodeList([
+        ep(1, 1, 'Show S01E01', 1400),
+        ep(2, 2, 'Show S01E01', 2800),
+      ]);
+      expect(out, hasLength(2));
+    });
+
+    test('untagged titles are left as they are', () {
+      final eps = [ep(2, 1, 'Show'), ep(1, 2, 'Show'), ep(3, 3, 'Show')];
+      expect(cleanEpisodeList(eps), same(eps));
+    });
+
+    test('a clean tagged list keeps the provider order', () {
+      final eps = [ep(9, 1, 'S01E01'), ep(3, 2, 'S01E02')];
+      expect(cleanEpisodeList(eps), same(eps));
     });
   });
 }

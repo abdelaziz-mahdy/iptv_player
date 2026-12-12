@@ -135,9 +135,14 @@ class AppDatabase extends _$AppDatabase {
       (select(seasons)..where((t) => t.id.equals(id))).getSingleOrNull();
   Future<List<EpisodeRow>> getEpisodesByIds(List<String> ids) =>
       (select(episodes)..where((t) => t.id.isIn(ids))).get();
-  Future<void> upsertEpisodes(List<EpisodesCompanion> rows) => batch(
-    (b) => b.insertAll(episodes, rows, mode: InsertMode.insertOrReplace),
-  );
+
+  /// Replaces the cached episodes of [seasonId]; a merge kept episodes the
+  /// provider had since removed.
+  Future<void> replaceEpisodes(String seasonId, List<EpisodesCompanion> rows) =>
+      batch((b) {
+        b.deleteWhere(episodes, (t) => t.seasonId.equals(seasonId));
+        b.insertAll(episodes, rows, mode: InsertMode.insertOrReplace);
+      });
 
   // --- EPG ---
   Future<List<EpgRow>> getEpg(String channelId, DateTime from, DateTime to) =>
