@@ -171,7 +171,8 @@ class VideoPlayerControllerAdapter implements PlayerController {
 
     // Re-entrant: PlayerCubit.retry() calls initialize again on the same
     // adapter, so drop whatever the failed attempt left behind.
-    _dropNative('reopen');
+    unawaited(_dropNative('reopen'));
+    await _awaitClosing();
     _stuck = false;
     _frozenSince = null;
     _lastPosition = Duration.zero;
@@ -357,6 +358,18 @@ class VideoPlayerControllerAdapter implements PlayerController {
   /// hardware decoder and its video memory until the app process dies.
   static int leakedPlayers = 0;
 
+  static final closing = CloseGate();
+
+  static Future<void> _awaitClosing() async {
+    final watch = Stopwatch()..start();
+    final open = await closing.wait();
+    if (open > 0) {
+      appLog.error('opening while $open old player(s) still closing');
+    } else if (watch.elapsedMilliseconds > 0) {
+      appLog.info('waited ${watch.elapsedMilliseconds} ms for old player');
+    }
+  }
+
   /// Detaches the current native player and frees it in the background,
   /// logging how long the native release took, or that it never finished.
   Future<void> _dropNative(String why) {
@@ -380,7 +393,7 @@ class VideoPlayerControllerAdapter implements PlayerController {
         '$leakedPlayers so far',
       );
     });
-    return old.dispose().then(
+    final release = old.dispose().then(
       (_) {
         done = true;
         alarm.cancel();
@@ -395,6 +408,8 @@ class VideoPlayerControllerAdapter implements PlayerController {
         appLog.handle(e, st, 'player release ($why) failed');
       },
     );
+    closing.track(release);
+    return release;
   }
 
   @override
@@ -635,5 +650,32 @@ class VideoPlayerControllerAdapter implements PlayerController {
   Future<void> dispose() async {
     await _statusCtrl.close();
     await _dropNative('close');
+  }
+}
+
+/// Native player releases still running. TV logs 2026-12-11: five of six
+/// leaked decoders were releases still running when the next player opened;
+/// none that finished first leaked.
+class CloseGate {
+  CloseGate({this.maxWait = const Duration(seconds: 5)});
+
+  final Duration maxWait;
+  final _pending = <Future<void>>{};
+
+  void track(Future<void> release) {
+    _pending.add(release);
+    release.whenComplete(() => _pending.remove(release)).ignore();
+  }
+
+  /// Waits up to [maxWait] for every tracked release; returns how many are
+  /// still running (0 when all finished).
+  Future<int> wait() async {
+    if (_pending.isEmpty) return 0;
+    try {
+      await Future.wait(_pending.toList()).timeout(maxWait);
+    } on TimeoutException {
+      return _pending.length;
+    }
+    return 0;
   }
 }
