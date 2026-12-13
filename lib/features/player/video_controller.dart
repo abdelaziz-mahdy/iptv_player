@@ -178,6 +178,7 @@ class VideoPlayerControllerAdapter implements PlayerController {
     await _awaitClosing();
     _stuck = false;
     _frozenSince = null;
+    _lastCheck = null;
     _lastPosition = Duration.zero;
 
     // SurfaceView platform view on Android: its own display layer, which MDK
@@ -187,6 +188,12 @@ class VideoPlayerControllerAdapter implements PlayerController {
       viewType: Platform.isAndroid
           ? VideoViewType.platformView
           : VideoViewType.textureView,
+      // PlayerCubit releases and reopens the player on Android itself.
+      // video_player's own pause/play on resume also fired on controllers
+      // already replaced, and threw (TV 2026-12-13).
+      videoPlayerOptions: Platform.isAndroid
+          ? VideoPlayerOptions(allowBackgroundPlayback: true)
+          : null,
     );
     _controller = c;
     await c.initialize();
@@ -330,9 +337,19 @@ class VideoPlayerControllerAdapter implements PlayerController {
   DateTime? _frozenSince;
   bool _stuck = false;
 
+  DateTime? _lastCheck;
+
   void _checkStuck() {
     final c = _controller;
     if (c == null || _stuck) return;
+    // A late tick means the app was frozen (TV standby), not the decoder.
+    final now = DateTime.now();
+    final last = _lastCheck;
+    _lastCheck = now;
+    if (last != null && now.difference(last) > const Duration(seconds: 10)) {
+      _frozenSince = null;
+      return;
+    }
     final v = c.value;
     final moved = v.position != _lastPosition;
     _lastPosition = v.position;
