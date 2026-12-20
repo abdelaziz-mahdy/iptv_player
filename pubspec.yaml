@@ -139,7 +139,9 @@ flutter:
 # that was already deleted (SIGSEGV). On top: `fix/surface-created-after-delete`
 # (surfaceCreated after the app returns from background bound the deleted
 # player, SIGSEGV on TV wake) and `feat/seek-in-cache-option` ('seekInCache'),
-# merged as `app/dispose-fixes-2`. Drop the override once all ship.
+# merged as `app/dispose-fixes-2`, plus a fix to that guard: platform view ids
+# are reused, so a dead mark must not block a new view (black picture).
+# Drop the override once all ship.
 # NOTE: the app runs with `tunnel` off until wang-bin/fvp#420 (seek freeze)
 # is fixed; tunnel also stalls HDR titles (wang-bin/mdk-sdk#361). The audio
 # backend needs no fork: stock fvp
@@ -149,4 +151,4 @@ dependency_overrides:
   fvp:
     git:
       url: https://github.com/abdelaziz-mahdy/fvp.git
-      ref: 8cd441522856f1ccb7ea359d8432edf58075ae97
+      ref: edc9882aef8678a8c1a1b336f7e632f950d54252

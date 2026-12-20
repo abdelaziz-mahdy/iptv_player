@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- Channels no longer open to a black picture with sound after the app has
+  been in use for a while.
 - A series the provider lists twice shows each episode once, with its real
   episode number.
 - Skipping forward or back is much less likely to freeze the picture.
