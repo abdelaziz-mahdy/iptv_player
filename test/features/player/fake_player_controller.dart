@@ -48,6 +48,8 @@ class FakePlayerController implements PlayerController {
   /// How many seeks reached the backend.
   int seekCount = 0;
 
+  int playCount = 0;
+
   @override
   Future<void> initialize(String url, {Duration? startAt}) async {
     initializeCount++;
@@ -68,6 +70,7 @@ class FakePlayerController implements PlayerController {
 
   @override
   Future<void> play() async {
+    playCount++;
     _playing = true;
     _emit();
   }
