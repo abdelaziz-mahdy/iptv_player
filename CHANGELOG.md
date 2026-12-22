@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Added
 - Posters and episodes show the time left; finished ones are marked Watched.
 - Live TV, Movies and Series list your recent groups at the top.
