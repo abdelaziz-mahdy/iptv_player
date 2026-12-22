@@ -1,7 +1,41 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptv_player/core/logging/app_logger.dart';
 
 void main() {
+  test(
+    'a line logged while the file is flushing is kept and never throws',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('app_logger_test');
+      addTearDown(() => dir.delete(recursive: true));
+      await initAppLogging(directory: dir);
+
+      appLog.info('before flush');
+      final flushing = flushAppLog();
+      expect(() => appLog.info('during flush'), returnsNormally);
+      final again = flushAppLog();
+      expect(() => appLog.info('during second flush'), returnsNormally);
+      await Future.wait([flushing, again]);
+      appLog.info('after flush');
+      await flushAppLog();
+
+      final file = await Directory('${dir.path}/logs').list().single as File;
+      final text = await file.readAsString();
+      final at = [
+        for (final line in [
+          'before flush',
+          'during flush',
+          'during second flush',
+          'after flush',
+        ])
+          text.indexOf(line),
+      ];
+      expect(at, everyElement(isNonNegative));
+      expect(at, orderedEquals([...at]..sort()));
+    },
+  );
+
   group('scrubUrl', () {
     test('masks xtream path credentials for movie/series/live', () {
       expect(

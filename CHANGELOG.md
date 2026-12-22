@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- A resumed movie or episode no longer sometimes starts over without sound, or
+  hangs while jumping to where you left off.
 - A series the provider lists twice shows each episode once, with its real
   episode number.
 - Skipping forward or back is much less likely to freeze the picture.

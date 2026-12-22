@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -35,7 +36,10 @@ String scrubUrl(String url) => url
 ///
 /// Three days is enough to look back at "it broke yesterday" while the app is
 /// still running, without letting MDK's output pile up.
-Future<void> initAppLogging({int keepDays = 3}) => _fileObserver.open(keepDays);
+Future<void> initAppLogging({
+  int keepDays = 3,
+  @visibleForTesting Directory? directory,
+}) => _fileObserver.open(keepDays, directory);
 
 /// Flush buffered log lines to disk now. Call when the app is backgrounded.
 Future<void> flushAppLog() => _fileObserver.flush();
@@ -55,8 +59,16 @@ Future<String?> appLogDirPath() async {
 
 class _FileLogObserver extends TalkerObserver {
   IOSink? _sink;
+
+  /// Lines waiting for the file: logged before it opened or during a flush.
   final List<String> _buffer = [];
-  static const _bufferCap = 200;
+  static const _bufferCap = 5000;
+
+  /// An [IOSink] throws on writes while its flush is pending. That error came
+  /// out of the caller's `appLog.info`, and stopped a resuming movie before
+  /// its seek and unmute (TV 2026-12-21).
+  bool _flushing = false;
+  Future<void> _lastFlush = Future.value();
 
   /// IOSink buffers, and Android rarely gives the app a clean shutdown to
   /// close it — so without an explicit flush the file stays empty and the
@@ -78,19 +90,46 @@ class _FileLogObserver extends TalkerObserver {
   /// Force pending lines to disk. Called on a timer and when the app is
   /// backgrounded, which on Android is the last reliable moment before it is
   /// killed.
-  Future<void> flush() async {
+  Future<void> flush() {
     _flushTimer?.cancel();
+    return _lastFlush = _lastFlush.then((_) => _flushOnce());
+  }
+
+  Future<void> _flushOnce() async {
+    final sink = _sink;
+    if (sink == null) return;
+    _flushing = true;
     try {
-      await _sink?.flush();
+      await sink.flush();
     } catch (_) {
       // Never let logging break the app.
     }
+    _flushing = false;
+    if (_buffer.isEmpty) return;
+    final waiting = [..._buffer];
+    _buffer.clear();
+    waiting.forEach(_writeLine);
   }
 
-  Future<void> open(int keepDays) async {
+  void _writeLine(String line) {
+    if (_fileBytes >= maxFileBytes) return;
+    _fileBytes += line.length + 1;
+    try {
+      _sink?.writeln(
+        _fileBytes >= maxFileBytes ? 'log full: later lines dropped' : line,
+      );
+    } catch (_) {
+      // Never let logging break the app.
+    }
+    _scheduleFlush();
+  }
+
+  Future<void> open(int keepDays, [Directory? directory]) async {
     try {
       Directory base;
-      if (Platform.isAndroid) {
+      if (directory != null) {
+        base = directory;
+      } else if (Platform.isAndroid) {
         base =
             await getExternalStorageDirectory() ??
             await getApplicationSupportDirectory();
@@ -111,11 +150,10 @@ class _FileLogObserver extends TalkerObserver {
       final file = File('${dir.path}/app-$today.log');
       _fileBytes = await file.exists() ? await file.length() : 0;
       _sink = file.openWrite(mode: FileMode.append);
-      for (final line in _buffer) {
-        _sink!.writeln(line);
-      }
+      final waiting = [..._buffer];
       _buffer.clear();
-      await _sink!.flush();
+      waiting.forEach(_writeLine);
+      await flush();
     } catch (_) {
       // Logging must never break the app; console output still works.
     }
@@ -124,14 +162,8 @@ class _FileLogObserver extends TalkerObserver {
   void _write(TalkerData data) {
     // Defense in depth: scrub the whole line even if a call site forgot.
     final line = scrubUrl(data.generateTextMessage());
-    final sink = _sink;
-    if (sink != null) {
-      if (_fileBytes >= maxFileBytes) return;
-      _fileBytes += line.length + 1;
-      sink.writeln(
-        _fileBytes >= maxFileBytes ? 'log full: later lines dropped' : line,
-      );
-      _scheduleFlush();
+    if (_sink != null && !_flushing) {
+      _writeLine(line);
     } else if (_buffer.length < _bufferCap) {
       _buffer.add(line);
     }

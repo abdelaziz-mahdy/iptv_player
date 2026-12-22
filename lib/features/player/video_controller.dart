@@ -564,34 +564,41 @@ class VideoPlayerControllerAdapter implements PlayerController {
     final c = _controller;
     if (c == null) return;
     await c.setVolume(0);
-    final rolling = Completer<void>();
-    void check() {
-      final v = c.value;
-      // A full second in: the surface is attached and frames are flowing.
-      if (v.isPlaying &&
-          !v.isBuffering &&
-          v.position >= const Duration(seconds: 1)) {
-        if (!rolling.isCompleted) rolling.complete();
+    try {
+      final rolling = Completer<void>();
+      void check() {
+        final v = c.value;
+        // A full second in: the surface is attached and frames are flowing.
+        if (v.isPlaying &&
+            !v.isBuffering &&
+            v.position >= const Duration(seconds: 1)) {
+          if (!rolling.isCompleted) rolling.complete();
+        }
       }
-    }
 
-    c.addListener(check);
-    check();
-    final opened = DateTime.now();
-    await rolling.future.timeout(const Duration(seconds: 15), onTimeout: () {});
-    c.removeListener(check);
-    if (_controller != c) return;
-    if (_pendingStart == target) {
-      appLog.info(
-        'resume seek to ${target.inSeconds}s after '
-        '${DateTime.now().difference(opened).inMilliseconds} ms '
-        '(at ${c.value.position.inMilliseconds} ms)',
+      c.addListener(check);
+      check();
+      final opened = DateTime.now();
+      await rolling.future.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () {},
       );
-      _lastSeekAt = DateTime.now();
-      await c.seekTo(target);
-      _pendingStart = null;
+      c.removeListener(check);
+      if (_controller != c) return;
+      if (_pendingStart == target) {
+        appLog.info(
+          'resume seek to ${target.inSeconds}s after '
+          '${DateTime.now().difference(opened).inMilliseconds} ms '
+          '(at ${c.value.position.inMilliseconds} ms)',
+        );
+        _lastSeekAt = DateTime.now();
+        await c.seekTo(target);
+        _pendingStart = null;
+      }
+    } finally {
+      // Whatever happens above, never leave the video silent.
+      if (_controller == c) await c.setVolume(_volume);
     }
-    if (_controller == c) await c.setVolume(_volume);
   }
 
   @override
