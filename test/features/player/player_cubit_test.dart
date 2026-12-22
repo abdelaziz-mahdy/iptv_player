@@ -701,6 +701,30 @@ void main() {
         expect(controller.initializeCount, 1);
       });
 
+      test(
+        'a frozen picture while going to the background does not reopen',
+        () async {
+          await cubit.start();
+          await Future<void>.delayed(Duration.zero);
+          expect(controller.playCount, 1);
+
+          // Standby froze the app mid-suspend: the stuck check still fires.
+          final suspending = cubit.suspendForBackground();
+          controller.stuck = true;
+          controller.emitStatusForTesting();
+          controller.stuck = false;
+          await suspending;
+          await Future<void>.delayed(Duration.zero);
+          expect(controller.initializeCount, 1);
+
+          await cubit.resumeFromBackground();
+          await Future<void>.delayed(Duration.zero);
+          expect(controller.initializeCount, 2);
+          expect(controller.playCount, 2);
+          expect(cubit.state.isPlaying, isTrue);
+        },
+      );
+
       test('a second suspend does not release twice', () async {
         await cubit.start();
         await cubit.suspendForBackground();
