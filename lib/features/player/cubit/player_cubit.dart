@@ -303,7 +303,7 @@ class PlayerCubit extends Cubit<PlayerUiState> {
   bool _autoReopening = false;
 
   void _onStuck() {
-    if (_autoReopening || state.error != null) return;
+    if (_autoReopening || _suspended || state.error != null) return;
     final last = _autoReopenedAt;
     if (last != null && DateTime.now().difference(last) < autoReopenWindow) {
       emit(state.copyWith(loading: false, error: PlaybackFailure.stuck));
