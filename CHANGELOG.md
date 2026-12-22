@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- A resumed movie or episode no longer sometimes starts over without sound, or
+  hangs while jumping to where you left off.
 - Channels no longer open to a black picture with sound after the app has
   been in use for a while.
 - Waking the TV with a channel open brings the picture back, instead of
