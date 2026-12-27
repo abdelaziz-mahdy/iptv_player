@@ -29,9 +29,9 @@ until the decoder-to-SurfaceView path landed; it is gone (removed with its
   the stalled decoder is never released, so after a few seeks the TV cannot
   open video at all. Reopening the stream at the target instead of seeking was
   tried and reverted: it stalled the same way on the TV.
-- `'audio.renderer': 'OpenSL'` — MDK paces video off the audio clock, and this
-  TV's AAudio reported positions too coarsely (frames burst at ~10 fps). Fixed
-  upstream (fvp#384) but not in a released SDK, so the override stays.
+- `'audio.renderer'` is `AudioTrack` (`kAudioRenderer`). With AAudio, players
+  shared one low-latency endpoint that died when the TV changed audio output,
+  and every later video was silent. AudioTrack is rerouted by the system.
 - `'buffer': '2000+30000'` — 30 s of network buffer; the default 1 s/4 s
   starved on burst-serving IPTV providers.
 - `'seekInCache': false` (fork option): every seek goes to the source

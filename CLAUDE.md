@@ -41,10 +41,11 @@ Requirements: Flutter **3.50.0** (stable), Dart 3.14+, JDK 17, Android SDK 36.
 - **Renderer = Skia on Android.** Impeller (Vulkan) flickers on PowerVR TV GPUs;
   OpenGLES Impeller is ignored by Flutter 3.44.2. Forced via AndroidManifest. See
   [android/CLAUDE.md](android/CLAUDE.md).
-- **One video backend: `fvp`/MDK behind `video_player`.** On Android it decodes
-  straight into a SurfaceView (`tunnel`), the only path that sustains 4K on TV
-  hardware; MDK's GL renderer corrupts video on PowerVR (upstream fvp#374) and
-  HDR stalls the decoder in direct mode (mdk-sdk#361). fvp is pinned to a fork
+- **One video backend: `fvp`/MDK behind `video_player`.** On Android it
+  renders into a SurfaceView through GL and scales 4K to 1080p. Decoding
+  straight into the surface (`tunnel`) is the only path that sustains 4K on TV
+  hardware, but it is off because seeking freezes the picture (fvp#420). fvp is
+  pinned to a fork
   branch — see [lib/features/player/CLAUDE.md](lib/features/player/CLAUDE.md).
 - **Active playlist is a stream.** Feature cubits subscribe to
   `PlaylistRepository.active()` and re-bind on change — never read `.first` once
@@ -56,7 +57,7 @@ Requirements: Flutter **3.50.0** (stable), Dart 3.14+, JDK 17, Android SDK 36.
 ## Conventions
 
 - **Deploying to the TV: install only, never auto-launch** (`adb install -r`); the
-  user opens the app themselves. Network adb at `192.168.2.17:5555`.
+  user opens the app themselves. Network adb is `<tv-ip>:5555`.
 - **CHANGELOG.md is user-facing** — describe what changes for people using the app,
   not implementation steps, tooling, or repo housekeeping.
 - **Releases use a `v` prefix** (`v1.0.0`); CI triggers on `v*` tags.
@@ -67,8 +68,9 @@ Requirements: Flutter **3.50.0** (stable), Dart 3.14+, JDK 17, Android SDK 36.
 Device logs, crash reports and build artifacts are **local diagnostics**. They
 have leaked in twice, both times via a blanket `git add -A`: a pulled TV log
 (`tv-logs/…/app-*.log`) and a Flutter crash report (`flutter_01.log`). Removing
-them needed a history rewrite and a force-push — the one operation this repo
-otherwise forbids.
+the TV log needed a history rewrite and a force-push — the one operation this
+repo otherwise forbids. The crash report is still in history; it holds only
+local file paths.
 
 - **Stage explicitly.** `git add <paths>`, not `git add -A`, unless you have
   just read `git status` and every entry belongs in the commit.

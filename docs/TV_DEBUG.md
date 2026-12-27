@@ -1,10 +1,10 @@
-# Debugging NOOR on Android TV (without the physical TV)
+# Debugging on Android TV (without the physical TV)
 
 You can fully reproduce and debug Android-TV behavior (D-pad focus, the
 leanback on-screen keyboard/IME, leanback theming) locally on an emulator,
 and see the screen via screenshots.
 
-## One-time setup (already done on this machine)
+## One-time setup
 
 ```bash
 SDK=~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager
@@ -38,7 +38,7 @@ Or install a built APK:
 ```bash
 flutter build apk --release
 adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-release.apk
-adb -s emulator-5554 shell am start -n com.noor.iptv.noor_iptv/.MainActivity
+adb -s emulator-5554 shell am start -n com.iptvplayer/.MainActivity
 ```
 
 ## Drive the D-pad / remote from the terminal
@@ -104,5 +104,4 @@ flutter test test/features/import
 - Make every tappable element a `FocusableButton` (Enter/Space/Select/
   gameButtonA activation) so the remote can trigger it.
 - The focus ring must contrast with the element — an accent-colored button
-  needs a focus indicator that isn't the same accent (see follow-ups).
-```
+  needs a focus indicator that isn't the same accent.

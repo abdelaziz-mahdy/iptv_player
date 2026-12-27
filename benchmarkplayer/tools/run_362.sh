@@ -23,7 +23,7 @@ S="${1:?adb serial}"
 N="${2:-6}"
 SECS="${3:-25}"
 PKG="com.iptvplayer.benchmark_player"
-URL="${BENCH_URL:-http://192.168.2.15:8000/live/stream.m3u8}"
+URL="${BENCH_URL:?set BENCH_URL to the test stream, for example http://192.168.1.10:8000/live/stream.m3u8}"
 OUT="bench-results/362"
 mkdir -p "$OUT"
 adb() { command adb -s "$S" "$@"; }

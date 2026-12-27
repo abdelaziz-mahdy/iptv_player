@@ -3,7 +3,7 @@
 # records the screen while injecting D-pad scrolling, then pulls the video and
 # prints jank stats. Run AFTER navigating the app to a content grid.
 #   Usage: scripts/tv_capture.sh <adb-serial> <config-label> [seconds]
-#   e.g.  scripts/tv_capture.sh 192.168.2.20:5555 impeller-vulkan 12
+#   e.g.  scripts/tv_capture.sh 192.168.1.50:5555 impeller-vulkan 12
 set -uo pipefail
 S="${1:?serial}"; LABEL="${2:?label, e.g. impeller-vulkan}"; SECS="${3:-12}"
 PKG="com.iptvplayer"

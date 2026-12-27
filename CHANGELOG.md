@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to IPTV Player are documented here.
+What changed in each version of IPTV Player.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -178,6 +178,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app now keeps **three days of diagnostic logs** (previously seven) and
   records what the video engine reports, so a problem you hit yesterday can
   still be looked into today.
+- **Playback now uses a single engine (MDK) on every platform.** On Android TV
+  the decoder writes straight into the display layer, so 4K plays at the
+  panel's own resolution and frame rate. The app is also ~40 MB smaller.
+- Left / right on the remote now **skips 10 seconds straight away** while the
+  controls are hidden, instead of only waking them up first.
+- **Next** in a series now continues into the **following season** when you
+  finish the last episode of one, rather than stopping there.
+- Videos now keep their **correct shape** on TV — widescreen films are no
+  longer stretched to fill the screen.
+- Moving **left to the side menu** now works from the first item of any row.
+  Previously the menu could only be reached when every row happened to be
+  scrolled fully to the left. On Movies and Series, left from the first column
+  lands on the **category list** first, as it should, instead of skipping
+  straight past it.
+- On the player, the seek bar now moves **10 seconds per D-pad press** instead of
+  jumping large chunks.
+- The player's volume slider is hidden on TV (volume is controlled by the remote);
+  the mute button stays.
 
 ### Fixed
 - **"Reduce motion" now actually reduces motion.** The setting was read by
@@ -196,36 +214,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Movies opened from Favorites now play.** They were handed to the player
   without a stream address, so playback failed with "invalid or unsupported
   media" while the same movie played fine from the Movies tab.
-
-### Changed
-- **Playback now uses a single engine (MDK) on every platform.** On Android TV
-  the decoder writes straight into the display layer, so 4K plays at the
-  panel's own resolution and frame rate. The app is also ~40 MB smaller.
-- Left / right on the remote now **skips 10 seconds straight away** while the
-  controls are hidden, instead of only waking them up first.
-- **Next** in a series now continues into the **following season** when you
-  finish the last episode of one, rather than stopping there.
-- Videos now keep their **correct shape** on TV — widescreen films are no
-  longer stretched to fill the screen.
-- Moving **left to the side menu** now works from the first item of any row.
-  Previously the menu could only be reached when every row happened to be
-  scrolled fully to the left. On Movies and Series, left from the first column
-  lands on the **category list** first, as it should, instead of skipping
-  straight past it.
-- Playback on Android now uses the **mpv engine** (media_kit): noticeably
-  smoother frame pacing on TV hardware, with a corruption-free picture on
-  TVs with PowerVR graphics.
-- **4K videos now play at full quality and full smoothness on TV** — decoded
-  frames go straight from the hardware decoder to the screen, so 4K content
-  plays at its native resolution and frame rate (previously it was downscaled
-  and still stuttered). Returning to a video after switching apps shows the
-  picture again reliably.
-- On the player, the seek bar now moves **10 seconds per D-pad press** instead of
-  jumping large chunks.
-- The player's volume slider is hidden on TV (volume is controlled by the remote);
-  the mute button stays.
-
-### Fixed
 - **Favorites now survive provider catalog updates** — when your provider
   re-numbers its content, a favorite no longer plays the wrong item or breaks;
   it finds the same title again and quietly fixes itself. Favorites for

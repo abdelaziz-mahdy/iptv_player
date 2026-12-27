@@ -60,7 +60,7 @@ void main() {
     });
 
     test('leaves credential-free urls untouched', () {
-      const url = 'http://192.168.2.15:8000/bench-24fps.mp4';
+      const url = 'http://192.168.1.10:8000/bench-24fps.mp4';
       expect(scrubUrl(url), url);
     });
   });

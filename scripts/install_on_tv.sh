@@ -47,7 +47,7 @@ echo
 echo "Pick a device:"
 i=1
 for c in "${CANDS[@]}"; do echo "  $i) $c"; i=$((i+1)); done
-echo "  m) enter IP manually (e.g. 192.168.2.17:5555)"
+echo "  m) enter IP manually (e.g. 192.168.1.50:5555)"
 echo "  q) quit"
 printf "> "
 read -r choice

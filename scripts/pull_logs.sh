@@ -3,10 +3,10 @@
 # and app restarts; written by lib/core/logging/app_logger.dart).
 #
 # Usage: scripts/pull_logs.sh [output-dir]     (default tv-logs/<date-time>)
-# Env:   SERIAL adb device (default 192.168.2.17:5555)
+# Env:   SERIAL adb device (required, e.g. 192.168.1.50:5555)
 set -euo pipefail
 
-S="${SERIAL:-192.168.2.17:5555}"
+S="${SERIAL:?set SERIAL to your TV as ip:port, for example 192.168.1.50:5555}"
 OUT="${1:-tv-logs/$(date +%F-%H%M)}"
 
 adb connect "$S" >/dev/null 2>&1 || true

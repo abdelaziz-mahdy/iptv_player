@@ -25,19 +25,19 @@ scripts/install_on_tv.sh skia
 
 # Switch manifest to Skia renderer, then build
 python3 scripts/set_impeller.py skia
-flutter build apk --release --flavor skia
+flutter build apk --release
 
 # Switch fvp to copy=1 (AMediaCodec copy path — fixes PowerVR corruption)
 python3 scripts/set_fvp.py copy
 
 # Dump TV diagnostics
-scripts/tv_diag.sh 192.168.2.17:5555
+scripts/tv_diag.sh <tv-ip>:5555
 
 # Record a 15-second jank-capture session
-scripts/tv_capture.sh 192.168.2.17:5555 impeller-vulkan 15
+scripts/tv_capture.sh <tv-ip>:5555 impeller-vulkan 15
 
 # Full 3-way render sweep + report
-scripts/tv_render_all.sh 192.168.2.17:5555
+scripts/tv_render_all.sh <tv-ip>:5555
 ```
 
 ## GOTCHAS
@@ -46,13 +46,13 @@ scripts/tv_render_all.sh 192.168.2.17:5555
 The user opens the app themselves after install. `adb install -r` is the correct last step.
 Never call `adb shell am start` as part of a deploy — only `tv_render_test.sh` launches the app because it needs to observe the running renderer, and that is a diagnostic workflow, not a normal deploy.
 
-**Network adb endpoint:** typically `192.168.2.17:5555`. Rediscover with:
+**Network adb endpoint:** `<tv-ip>:5555`. Find it with:
 ```bash
 adb mdns services
 ```
 
 **Renderer choice for this device (PowerVR TV):**
-Impeller+Vulkan and plain GLES both flicker on the PowerVR GPU. **Skia** (`set_impeller.py skia`) is the stable renderer. On the video side, **fvp/MDK** decodes straight into a SurfaceView (`tunnel`), the only path that sustains 4K here; MDK's GL renderer corrupts video on PowerVR, worked around with an 8-bit render target (fvp#374).
+Impeller+Vulkan and plain GLES both flicker on the PowerVR GPU. **Skia** (`set_impeller.py skia`) is the stable renderer. On the video side, **fvp/MDK** renders through GL and scales 4K to 1080p; its corruption on PowerVR is worked around with an 8-bit render target (fvp#374). Decoding straight into the SurfaceView (`tunnel`) sustains 4K but is off until fvp#420 is fixed.
 
 **`set_impeller.py` / `set_fvp.py` mutate tracked files.**
 Always restore with `git checkout -- <file>` after diagnostic sweeps (or use `tv_render_all.sh` which does this automatically for the manifest).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deep Android TV diagnostics for diagnosing/fixing a Flutter Impeller render
 # bug (and for filing a flutter/flutter issue).
-#   Usage: scripts/tv_diag.sh <adb-serial>     e.g. 192.168.2.20:5555
+#   Usage: scripts/tv_diag.sh <adb-serial>     e.g. 192.168.1.50:5555
 set -uo pipefail
 S="${1:?usage: tv_diag.sh <adb-serial>}"
 PKG="com.iptvplayer"
