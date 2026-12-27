@@ -5,13 +5,11 @@ All notable changes to IPTV Player are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
 ## [1.1.0] - 2026-12-27
 
 ### Added
 - Posters and episodes show the time left; finished ones are marked Watched.
-- Live TV, Movies and Series list your recent groups at the top.
+- Search finds live channels too, not only movies and series.
 - The top bar shows the full name of the open category, which the side list
   cuts short.
 - Pick subtitles and the audio language in the player, when a video has them.
@@ -22,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Home banner features a different movie each day.
 
 ### Changed
+- On Android, 4K videos show at 1080p for now, because skipping in full 4K
+  could freeze the picture.
+- Your last 5 groups in Live TV, Movies and Series sit under a "Recent" heading,
+  and the group you pick stays where it was in the list.
+- Favorites list the newest first, and favorite movies show your progress.
 - Movies and episodes no longer stall on providers that slow each connection
   down after the first minutes: the player reconnects by itself without
   stopping the picture.
@@ -39,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- Picking another category starts at the top of its list, not partway down.
+- The Settings button is no longer cut off at the bottom of a 1080p TV.
 - A resumed movie or episode no longer sometimes starts over without sound, or
   hangs while jumping to where you left off.
 - Channels no longer open to a black picture with sound after the app has
