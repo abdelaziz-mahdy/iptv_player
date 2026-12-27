@@ -83,7 +83,7 @@ Diagnostics/automation helpers for TV debugging live in `scripts/` and
 - **DI:** `get_it`, registered by hand
 - **Persistence:** `drift` (SQLite) with schema migrations
 - **Models/codegen:** `freezed` + `json_serializable` + `build_runner`
-- **Data:** `xtream_code_client`, `m3u_nullsafe`, `xml` (XMLTV), `dio`
+- **Data:** `xtream_code_client`, `m3u_nullsafe`, `xml` (XMLTV parser, not used by the app yet), `dio`
 - **Video:** `fvp` (MDK) backing `video_player` on every platform
 - **Fonts:** bundled Hanken Grotesk (variable), IBM Plex Sans Arabic, Atkinson Hyperlegible
 
@@ -119,8 +119,9 @@ appear; both are worked around here:
 
 - **Audio backend drives frame pacing.** MDK slaves video timing to the audio
   clock; this TV's AAudio reported positions too coarsely and frames presented
-  in bursts at ~10 fps. The app asks for OpenSL (`audio.renderer`) until the
-  AAudio fixes reach a released SDK. Upstream: wang-bin/fvp#384.
+  in bursts at ~10 fps. The app uses AudioTrack (`audio.renderer`), which
+  also keeps sound working when the TV changes audio output. Upstream:
+  wang-bin/fvp#384.
 
 Related upstream issues: flutter#177319, flutter#165983, flutter#161316.
 
@@ -134,7 +135,7 @@ lib/
   l10n/        ARB + generated localizations
 packages/
   flutter_android_tv_text_field/   vendored MIT fork — native TV D-pad text input
-docs/          specs, plans, TV debug guide
+docs/          this guide, TV debug guide, screenshots
 scripts/       TV diagnostics / render-config helpers
 ```
 

@@ -25,13 +25,13 @@ Two implementations per interface:
 
 - **`XtreamSource`** — wraps `xtream_code_client`. `fetchAll()` fires 6 parallel requests (live+vod+series streams, all three category lists). `seriesDetail()` calls `seriesInfoData`. `vodPlot()` calls `vodInfoData`. Map helpers (`channelFromLive`, `vodItemFromXtream`, etc.) are top-level for unit-testability without network. Inject `XtreamSource.withClient(client)` in tests.
 - **`M3uSource`** — wraps `m3u_nullsafe`; parses M3U/M3U_Plus into `Channel` only (no VOD/series). `categoryId` is the `group-title` attribute.
-- **`XmltvSource`** — parses XMLTV XML into `EpgProgramme`. Malformed `<programme>` entries are silently skipped (no abort on one bad row).
+- **`XmltvSource`** — parses XMLTV XML into `EpgProgramme`. Malformed `<programme>` entries are silently skipped (no abort on one bad row). **Not wired up:** nothing calls it, so the app has no TV guide.
 
 Persistence happens in repositories, not sources.
 
 ## db/ — drift SQLite
 
-`AppDatabase` (`db/database.dart`) opens `noor.db` (drift_flutter). Schema version 6; migrations add `XtreamCredentials` (v2), `Categories` (v3), `RecentlyViewedRows` (v4), `Favorites.title` (v5), and `Categories.position` + `CategoryUsageRows` (v6). Tables: `Playlists`, `Channels`, `VodItems`, `SeriesItems`, `Seasons`, `Episodes`, `EpgProgrammes`, `WatchProgressRows`, `Favorites`, `XtreamCredentials`, `Categories`, `CategoryUsageRows`, `RecentlyViewedRows`.
+`AppDatabase` (`db/database.dart`) opens `noor.sqlite` (drift_flutter). Schema version 6; migrations add `XtreamCredentials` (v2), `Categories` (v3), `RecentlyViewedRows` (v4), `Favorites.title` (v5), and `Categories.position` + `CategoryUsageRows` (v6). Tables: `Playlists`, `Channels`, `VodItems`, `SeriesItems`, `Seasons`, `Episodes`, `EpgProgrammes`, `WatchProgressRows`, `Favorites`, `XtreamCredentials`, `Categories`, `CategoryUsageRows`, `RecentlyViewedRows`.
 
 **GOTCHA: `watchRecentlyViewed` filters by key prefix in SQL.** One table holds
 `channel:` / `movie:` / `series:` keys. A single shared `LIMIT` let a movie binge
@@ -68,4 +68,4 @@ All domain models are `@freezed`; `*.freezed.dart` and `*.g.dart` are generated 
 |------|-------------|
 | `m3u` | Fetches URL via Dio, parses channels only, replaces channel rows |
 | `xtream` | Fetches channels + movies + series + categories in parallel, replaces all rows |
-| `upload` | No-op (content assumed already in the local store) |
+| `upload` | No-op. The Upload tab has no file picker, so it adds an empty playlist |

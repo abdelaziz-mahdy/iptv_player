@@ -40,6 +40,6 @@ Convention: **install only, do not auto-launch** — let the user open the app o
 
 `fvp`/MDK is the video player. `MainActivity.kt` sets `EGL_SDR_DEPTH=8` in
 `onCreate()` **before** `super.onCreate()` (fvp#374 — MDK's 10-bit surface
-corrupts on PowerVR); it only affects the GL path, which the `tunnel` mode
-bypasses, but stays for the fallback. Full story:
+corrupts on PowerVR); the app renders through that GL path while
+`tunnel` is off (fvp#420). Full story:
 `lib/features/player/CLAUDE.md`.

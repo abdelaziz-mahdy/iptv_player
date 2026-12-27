@@ -11,14 +11,15 @@
 #   tools/run_bench.sh list                  # show the variant matrix
 #
 # Env overrides:
-#   SERIAL   adb device            (default 192.168.2.17:5555)
+#   SERIAL   adb device            (needed for run, e.g. 192.168.1.50:5555)
 #   URLBASE  clip server base URL  (default http://<mac-ip>:8000)
 #   DURATION sampling seconds      (default 60)
 #   OUTDIR   results dir           (default bench-results/<yyyy-mm-dd>)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SERIAL="${SERIAL:-192.168.2.17:5555}"
+SERIAL="${SERIAL:-}"
+if [ "${1:-}" = run ]; then : "${SERIAL:?set SERIAL to your TV as ip:port, for example 192.168.1.50:5555}"; fi
 DURATION="${DURATION:-60}"
 # Seek target for the resume-repro variants (clip is 360s).
 RESUME_AT="${RESUME_AT:-300}"

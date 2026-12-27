@@ -1,17 +1,15 @@
 # Changelog
 
-All notable changes to IPTV Player are documented here.
+What changed in each version of IPTV Player.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
 
 ## [1.1.0] - 2026-12-27
 
 ### Added
 - Posters and episodes show the time left; finished ones are marked Watched.
-- Live TV, Movies and Series list your recent groups at the top.
+- Search finds live channels too, not only movies and series.
 - The top bar shows the full name of the open category, which the side list
   cuts short.
 - Pick subtitles and the audio language in the player, when a video has them.
@@ -22,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Home banner features a different movie each day.
 
 ### Changed
+- On Android, 4K videos show at 1080p for now, because skipping in full 4K
+  could freeze the picture.
+- Your last 5 groups in Live TV, Movies and Series sit under a "Recent" heading,
+  and the group you pick stays where it was in the list.
+- Favorites list the newest first, and favorite movies show your progress.
 - Movies and episodes no longer stall on providers that slow each connection
   down after the first minutes: the player reconnects by itself without
   stopping the picture.
@@ -39,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The colorblind-safe switch and caption style settings, which had no effect.
 
 ### Fixed
+- Picking another category starts at the top of its list, not partway down.
+- The Settings button is no longer cut off at the bottom of a 1080p TV.
 - A resumed movie or episode no longer sometimes starts over without sound, or
   hangs while jumping to where you left off.
 - Channels no longer open to a black picture with sound after the app has
@@ -173,6 +178,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app now keeps **three days of diagnostic logs** (previously seven) and
   records what the video engine reports, so a problem you hit yesterday can
   still be looked into today.
+- **Playback now uses a single engine (MDK) on every platform.** On Android TV
+  the decoder writes straight into the display layer, so 4K plays at the
+  panel's own resolution and frame rate. The app is also ~40 MB smaller.
+- Left / right on the remote now **skips 10 seconds straight away** while the
+  controls are hidden, instead of only waking them up first.
+- **Next** in a series now continues into the **following season** when you
+  finish the last episode of one, rather than stopping there.
+- Videos now keep their **correct shape** on TV — widescreen films are no
+  longer stretched to fill the screen.
+- Moving **left to the side menu** now works from the first item of any row.
+  Previously the menu could only be reached when every row happened to be
+  scrolled fully to the left. On Movies and Series, left from the first column
+  lands on the **category list** first, as it should, instead of skipping
+  straight past it.
+- On the player, the seek bar now moves **10 seconds per D-pad press** instead of
+  jumping large chunks.
+- The player's volume slider is hidden on TV (volume is controlled by the remote);
+  the mute button stays.
 
 ### Fixed
 - **"Reduce motion" now actually reduces motion.** The setting was read by
@@ -191,36 +214,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Movies opened from Favorites now play.** They were handed to the player
   without a stream address, so playback failed with "invalid or unsupported
   media" while the same movie played fine from the Movies tab.
-
-### Changed
-- **Playback now uses a single engine (MDK) on every platform.** On Android TV
-  the decoder writes straight into the display layer, so 4K plays at the
-  panel's own resolution and frame rate. The app is also ~40 MB smaller.
-- Left / right on the remote now **skips 10 seconds straight away** while the
-  controls are hidden, instead of only waking them up first.
-- **Next** in a series now continues into the **following season** when you
-  finish the last episode of one, rather than stopping there.
-- Videos now keep their **correct shape** on TV — widescreen films are no
-  longer stretched to fill the screen.
-- Moving **left to the side menu** now works from the first item of any row.
-  Previously the menu could only be reached when every row happened to be
-  scrolled fully to the left. On Movies and Series, left from the first column
-  lands on the **category list** first, as it should, instead of skipping
-  straight past it.
-- Playback on Android now uses the **mpv engine** (media_kit): noticeably
-  smoother frame pacing on TV hardware, with a corruption-free picture on
-  TVs with PowerVR graphics.
-- **4K videos now play at full quality and full smoothness on TV** — decoded
-  frames go straight from the hardware decoder to the screen, so 4K content
-  plays at its native resolution and frame rate (previously it was downscaled
-  and still stuttered). Returning to a video after switching apps shows the
-  picture again reliably.
-- On the player, the seek bar now moves **10 seconds per D-pad press** instead of
-  jumping large chunks.
-- The player's volume slider is hidden on TV (volume is controlled by the remote);
-  the mute button stays.
-
-### Fixed
 - **Favorites now survive provider catalog updates** — when your provider
   re-numbers its content, a favorite no longer plays the wrong item or breaks;
   it finds the same title again and quietly fixes itself. Favorites for

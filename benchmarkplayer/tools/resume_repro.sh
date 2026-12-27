@@ -25,7 +25,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SERIAL="${SERIAL:-192.168.2.17:5555}"
+SERIAL="${SERIAL:?set SERIAL to your TV as ip:port, for example 192.168.1.50:5555}"
 APKDIR="$ROOT/bench-results/apks"
 OUTDIR="${OUTDIR:-$ROOT/bench-results/resume-$(date +%F-%H%M)}"
 PKG=com.iptvplayer.benchmark_player
