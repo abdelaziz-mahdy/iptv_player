@@ -39,65 +39,129 @@ remote-friendly interface.
 
 ## Getting set up
 
-1. **Install it.** Grab the file for your device from the
-   [latest release](https://github.com/abdelaziz-mahdy/iptv_player/releases/latest):
+### 1. Download
 
-   | Your device | File |
-   |---|---|
-   | Android phone or TV | `.apk` |
-   | macOS | `-macos.zip` |
-   | Windows | `-windows-x64.zip` |
-   | Linux | `-linux-x64.tar.gz` |
+Get the file for your device from the
+[latest release](https://github.com/abdelaziz-mahdy/iptv_player/releases/latest),
+under **Assets**:
 
-2. **Add your playlist.** Open the app and go to **Playlists → Add**. You can use
-   either:
-   - **Xtream Codes** — the server address, username and password your provider
-     gave you. This gets you live TV, movies, series and the TV guide.
-   - **M3U / M3U8** — a playlist link or a file, optionally with an XMLTV guide
-     URL.
+| Your device | File ending in |
+|---|---|
+| Android phone or TV | `.apk` |
+| Mac | `-macos.zip` |
+| Windows | `-windows-x64.zip` |
+| Linux | `-linux-x64.tar.gz` |
 
-3. **That's it.** Your channels, movies and series appear under their own tabs.
+You can ignore the `.aab` file and the source code downloads.
 
-### Installing on an Android TV
+### 2. Install
 
-TVs have no browser for downloading files, so either install the free
-**Downloader** app from the Play Store and enter the release link, or copy the
-`.apk` across on a USB stick.
+<details>
+<summary><b>Android phone</b></summary>
 
-### First launch on macOS
+Open the `.apk`. If Android asks, allow your browser or file manager to install
+apps, then tap **Install**.
 
-The macOS build isn't signed with an Apple developer certificate, so macOS will
-refuse to open it on the first try. Right-click the app and choose **Open**, then
-confirm — you only need to do this once.
+</details>
+
+<details>
+<summary><b>Android TV</b></summary>
+
+Either:
+
+- install the free **Downloader** app from the Play Store and enter the address
+  of the release page, or
+- copy the `.apk` to a USB stick and open it with a file manager on the TV.
+
+</details>
+
+<details>
+<summary><b>Mac</b></summary>
+
+Unzip the file and move the app, `noor_iptv`, to **Applications**. The app isn't
+registered with Apple, so macOS blocks it the first time:
+
+1. Open the app once and close the warning.
+2. Go to **System Settings → Privacy & Security** and scroll down to
+   **Security**.
+3. Click **Open Anyway**, then confirm.
+
+You only do this once.
+
+</details>
+
+<details>
+<summary><b>Windows</b></summary>
+
+Right-click the `.zip`, choose **Extract All**, and run `noor_iptv.exe` from the
+extracted folder. If Windows shows a blue "protected your PC" window, click
+**More info → Run anyway**.
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+Make a new folder, extract the archive into it, and run `noor_iptv`.
+
+</details>
+
+### 3. Add your playlist
+
+Open the app, go to **Playlists → Add playlist**, and choose what your provider
+gave you:
+
+| You have | Choose |
+|---|---|
+| A server address, username and password | **Xtream Codes** |
+| A playlist link, often ending in `.m3u` or `.m3u8` | **M3U URL** |
+
+If you have both, choose Xtream Codes: it brings in movies and series as well as
+live TV. An M3U link adds live TV only.
+
+Everything then appears under its own tab.
+
+## Common questions
+
+**The Android update won't install.**
+If you have version 1.0.3 or older, uninstall it first, then install the new one
+and add your playlists again. This is needed only once.
+
+**Where do I get channels?**
+From an IPTV provider you subscribe to. The app has none of its own and can't
+recommend any.
+
+**Nothing shows up, or a channel won't play.**
+Check that your subscription is active and isn't already in use on another
+device, since many providers allow only one at a time. Then open **Playlists**
+and choose **⋮ → Refresh now**.
+
+**Is there a TV guide? Can I load a playlist from a file?**
+No. Playlists have to come from a link or an Xtream Codes login.
+
+**Can I watch in 4K?**
+4K channels and movies play, but Android shows them at 1080p for now.
+
+**Is there an iPhone or web version?**
+No, and none is planned.
 
 ## What it does
 
-- **Live TV, movies and series**, organised by your provider's own categories,
-  with a TV guide where your playlist supplies one.
+- **Live TV, movies and series**, organized by your provider's own categories.
 - **Picks up where you left off.** Movies and episodes remember your position,
   even if the app is closed or the TV kills it in the background. Finished items
   drop out of Continue Watching on their own.
 - **Finds things fast.** Search across everything, jump to a letter in long
   channel lists, and the categories you actually use float to the top.
-- **Favourites** for the channels and titles you keep coming back to.
-- **Built for a remote.** Every screen is navigable with a D-pad, with a clear
-  focus outline so you always know where you are, and TV-native text entry for
-  search and login boxes.
-- **Plays what other apps choke on.** A wide range of stream formats and codecs,
-  with hardware decoding, and 4K on Android TV at the panel's full resolution.
+- **Favorites** for the channels and titles you keep coming back to.
+- **Built for a remote.** Every screen works with the arrow keys, with a clear
+  outline so you always know where you are.
+- **Plays almost anything.** A wide range of video formats, with subtitles and
+  audio languages to choose from when a video has them.
+- **Recovers by itself.** If the picture freezes, the player reopens the video at
+  the same spot.
 - **Readable for everyone.** Larger text, reduced motion, a high-contrast theme
   and full right-to-left support with Arabic.
-
-## Where it runs
-
-| | |
-|---|---|
-| Android phone | ✅ |
-| Android TV | ✅ |
-| macOS | ✅ |
-| Windows | ✅ |
-| Linux | ✅ |
-| iOS / Web | ❌ not planned |
 
 ## Contributing
 
