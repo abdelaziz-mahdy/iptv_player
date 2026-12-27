@@ -13,6 +13,9 @@ remote-friendly interface.
 
 ---
 
+> **Updates are paused.** Version 1.1.0 is the last release for now. The app
+> stays free to download and keeps working, and you are welcome to fork it.
+
 > This app comes with **no channels and no content**. You bring your own
 > playlist from whichever provider you already subscribe to.
 
@@ -82,8 +85,8 @@ confirm — you only need to do this once.
   search and login boxes.
 - **Plays what other apps choke on.** A wide range of stream formats and codecs,
   with hardware decoding, and 4K on Android TV at the panel's full resolution.
-- **Readable for everyone.** Larger text, reduced motion, a high-contrast theme,
-  subtitle styling, and full right-to-left support with Arabic.
+- **Readable for everyone.** Larger text, reduced motion, a high-contrast theme
+  and full right-to-left support with Arabic.
 
 ## Where it runs
 
@@ -98,8 +101,9 @@ confirm — you only need to do this once.
 
 ## Contributing
 
-Bug reports and pull requests are welcome — see
-[docs/DEVELOPING.md](docs/DEVELOPING.md) to build and run it locally.
+Updates are paused, so issues and pull requests may not get an answer. Forks are
+welcome — see [docs/DEVELOPING.md](docs/DEVELOPING.md) to build and run the app
+locally.
 
 ## License & disclaimer
 
