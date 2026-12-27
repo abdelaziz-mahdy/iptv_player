@@ -85,8 +85,8 @@ confirm — you only need to do this once.
   search and login boxes.
 - **Plays what other apps choke on.** A wide range of stream formats and codecs,
   with hardware decoding, and 4K on Android TV at the panel's full resolution.
-- **Readable for everyone.** Larger text, reduced motion, a high-contrast theme,
-  subtitle styling, and full right-to-left support with Arabic.
+- **Readable for everyone.** Larger text, reduced motion, a high-contrast theme
+  and full right-to-left support with Arabic.
 
 ## Where it runs
 

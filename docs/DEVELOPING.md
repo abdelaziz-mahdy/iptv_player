@@ -45,8 +45,10 @@ flutter build windows --release
 flutter build linux --release
 ```
 
-> Release APKs are currently **debug-signed** for easy sideloading. Wire a real
-> signing config before publishing.
+> Local release builds are **debug-signed**, so they do not install over a
+> published one. The release workflow signs with the key in the
+> `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` repository secrets
+> (alias `release`). A fork without them gets debug-signed builds.
 
 ### App icon
 
